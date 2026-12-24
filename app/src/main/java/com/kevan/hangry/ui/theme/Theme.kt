@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import android.view.View
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.kevan.hangry.data.prefs.AppStyle
 
 private val LightColorScheme = lightColorScheme(
     primary = BlueRibbon,
@@ -91,10 +92,14 @@ fun HangryTheme(
     // Hangry opens on the warm cream canvas by default (the brand is light-first);
     // pass isSystemInDarkTheme() at the call site to follow the system setting instead.
     darkTheme: Boolean = false,
+    // Onboarding's nested themes leave this alone, so they keep the classic photo-backed look.
+    style: AppStyle = AppStyle.CLASSIC,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val customTokens = if (darkTheme) DarkHangryTokens else LightHangryTokens
+    val dark = style.fixedDark ?: darkTheme
+    val palette = paletteFor(style)
+    val colorScheme = palette?.colors ?: if (dark) DarkColorScheme else LightColorScheme
+    val customTokens = palette?.tokens ?: if (dark) DarkHangryTokens else LightHangryTokens
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -102,8 +107,8 @@ fun HangryTheme(
         // most recently composed one owns the system-bar icon style. A stack rather than a
         // plain SideEffect so that crossfading between screens and popping back to the
         // cream canvas always restores the right icon contrast.
-        DisposableEffect(darkTheme, view) {
-            val entry = Any() to darkTheme
+        DisposableEffect(dark, view) {
+            val entry = Any() to dark
             SystemBarAppearance.stack.add(entry)
             SystemBarAppearance.apply(view)
             onDispose {
@@ -116,7 +121,7 @@ fun HangryTheme(
     CompositionLocalProvider(LocalHangryTokens provides customTokens) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = palette?.typography ?: Typography,
             content = content
         )
     }

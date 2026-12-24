@@ -1,5 +1,8 @@
 package com.kevan.hangry.ui.navigation
 
+import com.kevan.hangry.ui.components.StickerSelectedYellow
+import com.kevan.hangry.ui.components.chromeHardShadow
+import com.kevan.hangry.data.prefs.AppStyle
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -177,23 +180,35 @@ fun HangryBottomNavBar(
                 .padding(start = 18.dp, end = 18.dp, bottom = 8.dp, top = 2.dp),
             contentAlignment = Alignment.Center
         ) {
+            val tokens = LocalHangryTokens.current
+            val isClassic = tokens.style == AppStyle.CLASSIC
+            val dockRadius = when (tokens.style) {
+                AppStyle.VOLT -> 8.dp
+                AppStyle.HEALTH -> 20.dp
+                else -> 32.dp
+            }
             Surface(
-                shape = RoundedCornerShape(32.dp),
-                color = LocalHangryTokens.current.glassSurface,
-                tonalElevation = 8.dp,
-                shadowElevation = 18.dp,
-                border = BorderStroke(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            LocalHangryTokens.current.edgeHighlight.copy(alpha = LocalHangryTokens.current.edgeHighlight.alpha * 1.6f),
-                            LocalHangryTokens.current.edgeHighlight.copy(alpha = LocalHangryTokens.current.edgeHighlight.alpha * 0.4f)
+                shape = RoundedCornerShape(dockRadius),
+                color = if (isClassic) tokens.glassSurface else tokens.cardBackground,
+                tonalElevation = if (isClassic) 8.dp else 0.dp,
+                shadowElevation = if (isClassic) 18.dp else 0.dp,
+                border = when {
+                    isClassic -> BorderStroke(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                tokens.edgeHighlight.copy(alpha = tokens.edgeHighlight.alpha * 1.6f),
+                                tokens.edgeHighlight.copy(alpha = tokens.edgeHighlight.alpha * 0.4f)
+                            )
                         )
                     )
-                ),
+                    tokens.style == AppStyle.STICKER -> BorderStroke(tokens.cardBorderWidth, tokens.cardBorder)
+                    else -> BorderStroke(1.dp, tokens.cardBorder)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(DOCK_HEIGHT)
+                    .chromeHardShadow(dockRadius)
             ) {
                 BoxWithConstraints(
                     modifier = Modifier
@@ -241,6 +256,7 @@ fun HangryBottomNavBar(
  */
 @Composable
 private fun BoxScope.SlidingTabIndicator(selectedIndex: Int, itemWidth: Dp, itemHeight: Dp) {
+    val classicDock = LocalHangryTokens.current.style == AppStyle.CLASSIC
     // Stay on the last tab while the dock slides away for a non-tab screen.
     var shownIndex by remember { mutableIntStateOf(selectedIndex.coerceAtLeast(0)) }
     if (selectedIndex >= 0) shownIndex = selectedIndex
@@ -250,16 +266,27 @@ private fun BoxScope.SlidingTabIndicator(selectedIndex: Int, itemWidth: Dp, item
         label = "nav_indicator_offset"
     )
     val primary = MaterialTheme.colorScheme.primary
+    val tokens = LocalHangryTokens.current
+    // Health marks the selected tab with colour alone.
+    if (tokens.style == AppStyle.HEALTH) return
+    val shape = RoundedCornerShape(if (tokens.style == AppStyle.VOLT) 6.dp else 18.dp)
+    val look = when (tokens.style) {
+        AppStyle.STICKER -> Modifier.background(StickerSelectedYellow).border(2.dp, tokens.cardBorder, shape)
+        AppStyle.VOLT -> Modifier.background(primary)
+        AppStyle.GRAPHITE -> Modifier.background(primary.copy(alpha = 0.12f))
+        else -> Modifier
+            .background(brush = Brush.verticalGradient(listOf(primary.copy(alpha = 0.14f), primary.copy(alpha = 0.06f))))
+            .border(width = 1.dp, color = primary.copy(alpha = 0.24f), shape = shape)
+    }
     Box(
         modifier = Modifier
             .align(Alignment.CenterStart)
             // Moved at layout time with the lambda overload, so the slide doesn't recompose the dock.
             .offset { IntOffset((offset + itemWidth * 0.04f).roundToPx(), 0) }
             .width(itemWidth * 0.92f)
-            .height(itemHeight * 0.86f)
-            .clip(RoundedCornerShape(18.dp))
-            .background(brush = Brush.verticalGradient(listOf(primary.copy(alpha = 0.14f), primary.copy(alpha = 0.06f))))
-            .border(width = 1.dp, color = primary.copy(alpha = 0.24f), shape = RoundedCornerShape(18.dp))
+            .height(if (classicDock) itemHeight * 0.86f else itemHeight)
+            .clip(shape)
+            .then(look)
     )
 }
 
@@ -276,14 +303,21 @@ private fun RowScope.FloatingNavItem(
         label = "nav_scale_${destination.route}"
     )
 
+    // What sits on the selected pill: ink on Sticker's yellow, black on Volt's lime.
+    val selectedColor = when (LocalHangryTokens.current.style) {
+        AppStyle.STICKER -> MaterialTheme.colorScheme.onSurface
+        AppStyle.VOLT -> MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.primary
+    }
+
     val iconTint by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else LocalHangryTokens.current.textMuted,
+        targetValue = if (selected) selectedColor else LocalHangryTokens.current.textMuted,
         animationSpec = tween(durationMillis = HangryMotion.fast),
         label = "nav_icon_tint_${destination.route}"
     )
 
     val textColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else LocalHangryTokens.current.textMuted,
+        targetValue = if (selected) selectedColor else LocalHangryTokens.current.textMuted,
         animationSpec = tween(durationMillis = HangryMotion.fast),
         label = "nav_text_tint_${destination.route}"
     )

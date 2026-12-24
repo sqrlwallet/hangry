@@ -38,8 +38,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kevan.hangry.ui.components.chromeTrackColor
 import com.kevan.hangry.R
+import com.kevan.hangry.data.prefs.AppStyle
+import com.kevan.hangry.data.prefs.ThemePrefs
 import com.kevan.hangry.ui.components.HangryCard
 import com.kevan.hangry.ui.components.HangryInfoTip
 import com.kevan.hangry.ui.theme.HangryTokens
@@ -138,15 +142,6 @@ fun HomeScreenWidgetsScreen(
                 onPinWidget = { pinWidget(context, NutritionWidgetProvider::class.java) }
             ) {
                 NutritionWidgetMockup()
-            }
-
-            WidgetPreviewCard(
-                title = stringResource(R.string.dashboard_widget_water_title),
-                sizeLabel = "2 × 2",
-                description = stringResource(R.string.dashboard_widget_water_desc),
-                onPinWidget = { pinWidget(context, WaterWidgetProvider::class.java) }
-            ) {
-                WaterWidgetMockup()
             }
 
             WidgetPreviewCard(
@@ -363,7 +358,7 @@ private fun WidgetPreviewCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        color = tokens.cardBorder,
+                        color = chromeTrackColor(),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
@@ -402,9 +397,9 @@ private fun WidgetPreviewCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(mock.radius))
                     .background(mock.surface)
-                    .border(1.dp, mock.outline, RoundedCornerShape(16.dp))
+                    .border(mock.border, mock.outline, RoundedCornerShape(mock.radius))
                     .padding(14.dp)
             ) {
                 content()
@@ -416,18 +411,18 @@ private fun WidgetPreviewCard(
 @Composable
 private fun ActivityWidgetMockup() {
     Column {
-        MockHeader(Icons.Default.LocalFireDepartment, Color(0xFFFF7E1D), stringResource(R.string.dashboard_widget_mock_daily_activity), "80%", Color(0xFF6AA8FF))
+        MockHeader(Icons.Default.LocalFireDepartment, mock.orange, stringResource(R.string.dashboard_widget_mock_daily_activity), "80%", mock.blue)
         Spacer(modifier = Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            MetricColumn(icon = Icons.AutoMirrored.Filled.DirectionsWalk, tint = Color(0xFF6AA8FF), value = "6,420", label = stringResource(R.string.dashboard_widget_mock_steps_of_goal))
-            MetricColumn(icon = Icons.Default.LocalFireDepartment, tint = Color(0xFFFF7E1D), value = "450", label = stringResource(R.string.dashboard_widget_mock_active_kcal))
-            MetricColumn(icon = Icons.Default.Timer, tint = Color(0xFF01A652), value = "52", label = stringResource(R.string.dashboard_widget_mock_active_min))
+            MetricColumn(icon = Icons.AutoMirrored.Filled.DirectionsWalk, tint = mock.blue, value = "6,420", label = stringResource(R.string.dashboard_widget_mock_steps_of_goal))
+            MetricColumn(icon = Icons.Default.LocalFireDepartment, tint = mock.orange, value = "450", label = stringResource(R.string.dashboard_widget_mock_active_kcal))
+            MetricColumn(icon = Icons.Default.Timer, tint = mock.green, value = "52", label = stringResource(R.string.dashboard_widget_mock_active_min))
         }
         Spacer(modifier = Modifier.height(8.dp))
-        MockBar(0.8f, Color(0xFF6AA8FF))
+        MockBar(0.8f, mock.blue)
     }
 }
 
@@ -437,14 +432,14 @@ private fun QuickLogWidgetMockup() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF0C6FF9))
+            .background(mock.accent)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.PhotoCamera, null, tint = Color(0xFFF9F4F2), modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.PhotoCamera, null, tint = mock.onAccent, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.dashboard_widget_mock_log_meal), color = Color(0xFFF9F4F2), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.dashboard_widget_mock_log_meal), color = mock.onAccent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -458,7 +453,7 @@ private fun SleepWidgetMockup() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Bedtime, null, tint = Color(0xFF00A4FF), modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Bedtime, null, tint = mock.azure, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.dashboard_widget_mock_sleep), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.muted)
             }
@@ -466,7 +461,7 @@ private fun SleepWidgetMockup() {
                 color = mock.track,
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text(stringResource(R.string.dashboard_widget_mock_sleep_score), color = Color(0xFF00A4FF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Text(stringResource(R.string.dashboard_widget_mock_sleep_score), color = mock.azure, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
 
@@ -485,12 +480,12 @@ private fun SupplementsWidgetMockup() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Medication, null, tint = Color(0xFFF7931E), modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Medication, null, tint = mock.amber, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.dashboard_widget_mock_supplements), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.muted)
             }
             Surface(color = mock.track, shape = RoundedCornerShape(10.dp)) {
-                Text("2/4", color = Color(0xFFF7931E), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Text("2/4", color = mock.amber, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -508,12 +503,12 @@ private fun FastingWidgetMockup() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Timer, null, tint = Color(0xFFB39DDB), modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Timer, null, tint = mock.purple, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.dashboard_widget_mock_fasting_label), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.muted)
             }
             Surface(color = mock.track, shape = RoundedCornerShape(10.dp)) {
-                Text("🔥 5", color = Color(0xFFB39DDB), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Text("🔥 5", color = mock.purple, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -521,7 +516,7 @@ private fun FastingWidgetMockup() {
         Text(stringResource(R.string.dashboard_widget_mock_fasting_left), color = mock.muted, style = MaterialTheme.typography.bodySmall)
         Spacer(modifier = Modifier.height(6.dp))
         Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(mock.track)) {
-            Box(Modifier.fillMaxWidth(0.86f).fillMaxHeight().background(Color(0xFFB39DDB)))
+            Box(Modifier.fillMaxWidth(0.86f).fillMaxHeight().background(mock.purple))
         }
     }
 }
@@ -529,6 +524,7 @@ private fun FastingWidgetMockup() {
 @Composable
 private fun MockRing(fraction: Float, size: androidx.compose.ui.unit.Dp, value: String, valueStyle: androidx.compose.ui.text.TextStyle) {
     val track = mock.track
+    val ring = mock.orange
     Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = this.size.minDimension * 0.1f
@@ -536,7 +532,7 @@ private fun MockRing(fraction: Float, size: androidx.compose.ui.unit.Dp, value: 
             val arcSize = androidx.compose.ui.geometry.Size(this.size.width - stroke, this.size.height - stroke)
             val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
             drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            drawArc(Color(0xFFFF7E1D), -90f, 360f * fraction, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(ring, -90f, 360f * fraction, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, color = mock.text, style = valueStyle, fontWeight = FontWeight.Bold)
@@ -554,12 +550,12 @@ private fun CaloriesWidgetMockup() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.LocalFireDepartment, null, tint = Color(0xFFFF7E1D), modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.LocalFireDepartment, null, tint = mock.orange, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.dashboard_widget_mock_eaten_today), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.muted)
             }
             Surface(color = mock.track, shape = RoundedCornerShape(10.dp)) {
-                Text("62%", color = Color(0xFFFF7E1D), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Text("62%", color = mock.orange, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -585,12 +581,12 @@ private fun NutritionWidgetMockup() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Restaurant, null, tint = Color(0xFFFF7E1D), modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Restaurant, null, tint = mock.orange, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.dashboard_widget_mock_nutrition_today), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.muted)
             }
             Surface(color = mock.track, shape = RoundedCornerShape(10.dp)) {
-                Text("62%", color = Color(0xFFFF7E1D), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Text("62%", color = mock.orange, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -600,9 +596,9 @@ private fun NutritionWidgetMockup() {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.dashboard_widget_mock_calories_left), color = mock.text, style = MaterialTheme.typography.bodySmall)
                 listOf(
-                    Triple(stringResource(R.string.dashboard_widget_mock_protein), "82 / 125 g", 0.66f) to Color(0xFF6AA8FF),
-                    Triple(stringResource(R.string.dashboard_widget_mock_carbs), "140 / 250 g", 0.56f) to Color(0xFF01A652),
-                    Triple(stringResource(R.string.dashboard_widget_mock_fat), "40 / 56 g", 0.71f) to Color(0xFFFFCE00)
+                    Triple(stringResource(R.string.dashboard_widget_mock_protein), "82 / 125 g", 0.66f) to mock.blue,
+                    Triple(stringResource(R.string.dashboard_widget_mock_carbs), "140 / 250 g", 0.56f) to mock.green,
+                    Triple(stringResource(R.string.dashboard_widget_mock_fat), "40 / 56 g", 0.71f) to mock.fat
                 ).forEach { (row, color) ->
                     Column {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -634,8 +630,8 @@ private fun NutritionWidgetMockup() {
                     )
                 }
             }
-            Surface(color = Color(0xFF0C6FF9), shape = RoundedCornerShape(15.dp), modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.PhotoCamera, null, tint = Color(0xFFF9F4F2), modifier = Modifier.padding(6.dp))
+            Surface(color = mock.accent, shape = RoundedCornerShape(15.dp), modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Default.PhotoCamera, null, tint = mock.onAccent, modifier = Modifier.padding(6.dp))
             }
         }
     }
@@ -650,7 +646,7 @@ private fun RecoveryWidgetMockup() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Favorite, null, tint = Color(0xFF01A652), modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Favorite, null, tint = mock.green, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.dashboard_widget_mock_recovery), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.muted)
             }
@@ -658,7 +654,7 @@ private fun RecoveryWidgetMockup() {
                 color = mock.track,
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text(stringResource(R.string.dashboard_widget_mock_primed), color = Color(0xFF01A652), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                Text(stringResource(R.string.dashboard_widget_mock_primed), color = mock.green, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
 
@@ -678,16 +674,16 @@ private fun OverviewWidgetMockup() {
         ) {
             Text("HANGRY", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.text)
             Surface(
-                color = Color(0xFF0C6FF9),
+                color = mock.accent,
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.PhotoCamera, null, tint = Color(0xFFF9F4F2), modifier = Modifier.size(12.dp))
+                    Icon(Icons.Default.PhotoCamera, null, tint = mock.onAccent, modifier = Modifier.size(12.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.dashboard_widget_mock_log_meal), color = Color(0xFFF9F4F2), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.dashboard_widget_mock_log_meal), color = mock.onAccent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -701,7 +697,7 @@ private fun OverviewWidgetMockup() {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.dashboard_widget_mock_recovery), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.muted)
                 Text("82%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = mock.text)
-                Text(stringResource(R.string.dashboard_widget_mock_primed), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color(0xFF01A652))
+                Text(stringResource(R.string.dashboard_widget_mock_primed), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = mock.green)
             }
 
             Box(
@@ -717,12 +713,12 @@ private fun OverviewWidgetMockup() {
                     .padding(start = 10.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.dashboard_widget_mock_overview_steps), color = Color(0xFF6AA8FF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Text("450 kcal", color = Color(0xFFFF7E1D), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.dashboard_widget_mock_overview_steps), color = mock.blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("450 kcal", color = mock.orange, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.dashboard_widget_mock_overview_sleep), color = Color(0xFF00A4FF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.dashboard_widget_mock_overview_sleep), color = mock.azure, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -778,17 +774,48 @@ private fun HideValuesCard() {
     }
 }
 
-/** Neutral colours of the previews. Widgets follow the phone's dark mode, not the in-app theme, so the previews do too. */
-private class MockPalette(val surface: Color, val outline: Color, val track: Color, val text: Color, val muted: Color, val faint: Color)
+/**
+ * Colours of the previews, matching what the widgets will look like. Classic widgets follow the
+ * phone's dark mode, not the in-app theme, so its previews do too.
+ */
+private class MockPalette(
+    val surface: Color, val outline: Color, val track: Color, val text: Color, val muted: Color,
+    val accent: Color = Color(0xFF0C6FF9), val onAccent: Color = Color(0xFFF9F4F2),
+    val orange: Color = Color(0xFFFF7E1D), val amber: Color = Color(0xFFF7931E),
+    val blue: Color = Color(0xFF6AA8FF), val azure: Color = Color(0xFF00A4FF),
+    val green: Color = Color(0xFF01A652), val teal: Color = Color(0xFF4ECDC4),
+    val purple: Color = Color(0xFFB39DDB), val pink: Color = Color(0xFFF48FB1),
+    val red: Color = Color(0xFFFF6B6B), val drop: Color = Color(0xFFE57373),
+    val fat: Color = Color(0xFFFFCE00),
+    val radius: Dp = 16.dp, val border: Dp = 1.dp
+)
 
-private val DarkMock = MockPalette(Color(0xFF252329), Color(0xFF3A363F), Color(0xFF2F2C33), Color(0xFFF9F4F2), Color(0xFFB5AEB8), Color(0xFF948D98))
-private val LightMock = MockPalette(Color(0xFFFFFDFC), Color(0xFFE7DFDA), Color(0xFFF2ECE8), Color(0xFF413D45), Color(0xFF6E6873), Color(0xFF7D7681))
+private val DarkMock = MockPalette(Color(0xFF252329), Color(0xFF3A363F), Color(0xFF2F2C33), Color(0xFFF9F4F2), Color(0xFFB5AEB8))
+private val LightMock = MockPalette(Color(0xFFFFFDFC), Color(0xFFE7DFDA), Color(0xFFF2ECE8), Color(0xFF413D45), Color(0xFF6E6873))
+
+private fun styledMock(style: AppStyle): MockPalette? {
+    val p = WidgetPalette.of(style) ?: return null
+    val sticker = style == AppStyle.STICKER
+    return MockPalette(
+        surface = Color(p.card), outline = if (sticker) Color(p.text) else Color(p.outline), track = Color(p.track),
+        text = Color(p.text), muted = Color(p.secondary),
+        accent = Color(p.accent), onAccent = Color(p.onAccent),
+        orange = Color(p.warn), amber = Color(p.gold), blue = Color(p.blue), azure = Color(p.blue),
+        green = Color(p.green), teal = Color(p.green), purple = Color(p.purple), pink = Color(p.purple),
+        red = Color(p.red), drop = Color(p.red), fat = Color(p.gold),
+        radius = when (style) {
+            AppStyle.STICKER -> 22.dp
+            AppStyle.GRAPHITE -> 20.dp
+            AppStyle.HEALTH -> 14.dp
+            else -> 8.dp
+        },
+        border = if (sticker) 2.5.dp else 1.dp
+    )
+}
 
 private val mock: MockPalette
-    @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) DarkMock else LightMock
-
-/** Text on the blue buttons, the same in both modes. */
-private val MockOnBlue = Color(0xFFF9F4F2)
+    @Composable @ReadOnlyComposable get() =
+        styledMock(ThemePrefs.appStyle(LocalContext.current)) ?: if (isSystemInDarkTheme()) DarkMock else LightMock
 
 @Composable
 private fun MockHeader(icon: ImageVector, tint: Color, label: String, chip: String? = null, chipColor: Color = tint) {
@@ -815,11 +842,11 @@ private fun MockButton(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF0C6FF9))
+            .background(mock.accent)
             .padding(vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = MockOnBlue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Text(text, color = mock.onAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -838,11 +865,11 @@ private fun MockValueRow(label: String, value: String, delta: String? = null, de
 @Composable
 private fun HeartWidgetMockup() {
     Column {
-        MockHeader(Icons.Default.MonitorHeart, Color(0xFFFF6B6B), stringResource(R.string.dashboard_widget_mock_heart))
+        MockHeader(Icons.Default.MonitorHeart, mock.red, stringResource(R.string.dashboard_widget_mock_heart))
         Spacer(modifier = Modifier.height(8.dp))
-        MockValueRow(stringResource(R.string.resting_hr_label), "58 bpm", "▼ 3", Color(0xFF01A652))
+        MockValueRow(stringResource(R.string.resting_hr_label), "58 bpm", "▼ 3", mock.green)
         Spacer(modifier = Modifier.height(4.dp))
-        MockValueRow("HRV", "48 ms", "▲ 5", Color(0xFF01A652))
+        MockValueRow("HRV", "48 ms", "▲ 5", mock.green)
         Spacer(modifier = Modifier.height(4.dp))
         Text(stringResource(R.string.dashboard_widget_mock_heart_vs_normal), color = mock.muted, style = MaterialTheme.typography.labelSmall)
     }
@@ -851,12 +878,12 @@ private fun HeartWidgetMockup() {
 @Composable
 private fun MarkersWidgetMockup() {
     Column {
-        MockHeader(Icons.Default.WaterDrop, Color(0xFFE57373), stringResource(R.string.dashboard_widget_mock_markers), "+", mock.text)
+        MockHeader(Icons.Default.WaterDrop, mock.drop, stringResource(R.string.dashboard_widget_mock_markers), "+", mock.text)
         Spacer(modifier = Modifier.height(8.dp))
-        MockHeader(Icons.Default.Favorite, Color.Transparent, stringResource(R.string.dashboard_widget_mock_blood_pressure), stringResource(R.string.dashboard_widget_mock_normal), Color(0xFF01A652))
+        MockHeader(Icons.Default.Favorite, Color.Transparent, stringResource(R.string.dashboard_widget_mock_blood_pressure), stringResource(R.string.dashboard_widget_mock_normal), mock.green)
         Text("118/76 mmHg", color = mock.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(6.dp))
-        MockHeader(Icons.Default.Favorite, Color.Transparent, stringResource(R.string.dashboard_widget_mock_blood_sugar), stringResource(R.string.dashboard_widget_mock_normal), Color(0xFF01A652))
+        MockHeader(Icons.Default.Favorite, Color.Transparent, stringResource(R.string.dashboard_widget_mock_blood_sugar), stringResource(R.string.dashboard_widget_mock_normal), mock.green)
         Text("92 mg/dL", color = mock.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }
@@ -866,7 +893,7 @@ private fun MockGoal(label: String, detail: String, progress: Float) {
     Column {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(label, color = mock.text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(detail, color = if (progress >= 1f) Color(0xFF01A652) else mock.muted, style = MaterialTheme.typography.bodySmall)
+            Text(detail, color = if (progress >= 1f) mock.green else mock.muted, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(modifier = Modifier.height(4.dp))
         LinearProgressIndicator(
@@ -874,7 +901,7 @@ private fun MockGoal(label: String, detail: String, progress: Float) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp),
-            color = Color(0xFFF7931E),
+            color = mock.amber,
             trackColor = mock.track,
             strokeCap = StrokeCap.Round,
             drawStopIndicator = {}
@@ -885,7 +912,7 @@ private fun MockGoal(label: String, detail: String, progress: Float) {
 @Composable
 private fun GoalsWidgetMockup() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MockHeader(Icons.Default.Flag, Color(0xFFF7931E), stringResource(R.string.dashboard_widget_mock_goals), stringResource(R.string.dashboard_widget_mock_goals_reached))
+        MockHeader(Icons.Default.Flag, mock.amber, stringResource(R.string.dashboard_widget_mock_goals), stringResource(R.string.dashboard_widget_mock_goals_reached))
         MockGoal(stringResource(R.string.dashboard_widget_mock_weight), "74.2 → 72.0 kg", 0.6f)
         MockGoal(stringResource(R.string.dashboard_widget_mock_blood_pressure), stringResource(R.string.dashboard_widget_mock_reached), 1f)
         MockGoal(stringResource(R.string.dashboard_widget_mock_ldl), "128 → 100 mg/dL", 0.35f)
@@ -895,12 +922,13 @@ private fun GoalsWidgetMockup() {
 @Composable
 private fun WeightWidgetMockup() {
     Column {
-        MockHeader(Icons.Default.MonitorWeight, Color(0xFF6AA8FF), stringResource(R.string.dashboard_widget_mock_weight_caps), "-1.2 kg")
+        MockHeader(Icons.Default.MonitorWeight, mock.blue, stringResource(R.string.dashboard_widget_mock_weight_caps), "-1.2 kg")
         Spacer(modifier = Modifier.height(4.dp))
         Text("74.2 kg", color = mock.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.dashboard_widget_mock_last_30_days), color = mock.muted, style = MaterialTheme.typography.labelSmall)
         Spacer(modifier = Modifier.height(6.dp))
         val points = listOf(75.4f, 75.6f, 75.1f, 75.3f, 74.9f, 74.8f, 75.0f, 74.6f, 74.4f, 74.5f, 74.2f)
+        val line = mock.blue
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -914,7 +942,7 @@ private fun WeightWidgetMockup() {
                 val y = size.height * (1 - (v - min) / range)
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, Color(0xFF6AA8FF), style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path, line, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
         }
     }
 }
@@ -922,7 +950,7 @@ private fun WeightWidgetMockup() {
 @Composable
 private fun PostureWidgetMockup() {
     Column {
-        MockHeader(Icons.Default.Accessibility, Color(0xFF4ECDC4), stringResource(R.string.dashboard_widget_mock_posture), stringResource(R.string.dashboard_widget_mock_good))
+        MockHeader(Icons.Default.Accessibility, mock.teal, stringResource(R.string.dashboard_widget_mock_posture), stringResource(R.string.dashboard_widget_mock_good))
         Spacer(modifier = Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text("78", color = mock.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -937,7 +965,7 @@ private fun PostureWidgetMockup() {
 @Composable
 private fun CycleWidgetMockup() {
     Column {
-        MockHeader(Icons.Default.Autorenew, Color(0xFFF48FB1), stringResource(R.string.dashboard_widget_mock_cycle), stringResource(R.string.dashboard_widget_mock_soon))
+        MockHeader(Icons.Default.Autorenew, mock.pink, stringResource(R.string.dashboard_widget_mock_cycle), stringResource(R.string.dashboard_widget_mock_soon))
         Spacer(modifier = Modifier.height(4.dp))
         Text(stringResource(R.string.dashboard_widget_mock_cycle_day), color = mock.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.dashboard_widget_mock_next_period), color = mock.muted, style = MaterialTheme.typography.bodySmall)
@@ -973,29 +1001,11 @@ private fun MockChipButton(text: String, color: Color, modifier: Modifier = Modi
 }
 
 @Composable
-private fun WaterWidgetMockup() {
-    val water = Color(0xFF7DBBFF)
-    Column {
-        MockHeader(Icons.Default.WaterDrop, Color(0xFF4FA3FF), stringResource(R.string.dashboard_widget_mock_water), "48%", water)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text("1.2 L", color = mock.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.dashboard_widget_mock_water_of), color = mock.muted, style = MaterialTheme.typography.bodySmall)
-        Spacer(modifier = Modifier.height(6.dp))
-        MockBar(0.48f, Color(0xFF4FA3FF))
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            MockChipButton("+250 ml", water, Modifier.weight(1f))
-            MockChipButton("+500 ml", water, Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
 private fun StrainWidgetMockup() {
-    val strain = Color(0xFF00A4FF)
+    val strain = mock.azure
     val track = mock.track
     Column {
-        MockHeader(Icons.Default.Bolt, strain, stringResource(R.string.dashboard_widget_mock_strain), stringResource(R.string.dashboard_widget_strain_on_target), Color(0xFF01A652))
+        MockHeader(Icons.Default.Bolt, strain, stringResource(R.string.dashboard_widget_mock_strain), stringResource(R.string.dashboard_widget_strain_on_target), mock.green)
         Spacer(modifier = Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text("11.4", color = mock.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -1025,7 +1035,7 @@ private fun StrainWidgetMockup() {
 @Composable
 private fun BedtimeWidgetMockup() {
     Column {
-        MockHeader(Icons.Default.Hotel, Color(0xFFB39DDB), stringResource(R.string.dashboard_widget_mock_bedtime), "40m debt")
+        MockHeader(Icons.Default.Hotel, mock.purple, stringResource(R.string.dashboard_widget_mock_bedtime), "40m debt")
         Spacer(modifier = Modifier.height(4.dp))
         Text(stringResource(R.string.dashboard_widget_mock_tonight), color = mock.muted, style = MaterialTheme.typography.labelSmall)
         Text("10:45 PM", color = mock.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)

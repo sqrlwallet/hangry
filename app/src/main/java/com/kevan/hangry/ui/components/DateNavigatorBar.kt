@@ -1,5 +1,8 @@
 package com.kevan.hangry.ui.components
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.border
+import com.kevan.hangry.data.prefs.AppStyle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
@@ -40,6 +43,16 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.stringResource
 import com.kevan.hangry.R
+
+internal val StickerSelectedYellow = Color(0xFFFFE066)
+private val StickerSelectedOrange = Color(0xFFFF9142)
+
+/** The thick ink outline Sticker puts round its date bar and week strip. */
+@Composable
+private fun Modifier.stickerOutline(shape: Shape): Modifier {
+    val tokens = LocalHangryTokens.current
+    return if (tokens.style == AppStyle.STICKER) border(tokens.cardBorderWidth, tokens.cardBorder, shape) else this
+}
 
 /**
  * Reusable obsidian-styled Date Navigator Bar.
@@ -98,11 +111,14 @@ fun DateNavigatorBar(
             },
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        val barRadius = if (tokens.style == AppStyle.CLASSIC) 16.dp else tokens.cardRadius ?: 16.dp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .chromeHardShadow(barRadius)
+                .clip(RoundedCornerShape(barRadius))
                 .background(tokens.cardBackground)
+                .stickerOutline(RoundedCornerShape(barRadius))
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -129,9 +145,11 @@ fun DateNavigatorBar(
                     haptic.tick()
                     showDatePicker = true
                 },
-                shape = RoundedCornerShape(12.dp),
-                color = if (!isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                border = if (!isToday) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null,
+                shape = chromeShape(RoundedCornerShape(12.dp)),
+                color = if (isToday) Color.Transparent
+                else if (tokens.style == AppStyle.STICKER) StickerSelectedYellow
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                border = if (!isToday) chromeBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))) else null,
                 modifier = Modifier.height(36.dp)
             ) {
                 Row(
@@ -182,8 +200,8 @@ fun DateNavigatorBar(
                             haptic.tick()
                             onDateSelected(today)
                         },
-                        shape = RoundedCornerShape(10.dp),
-                        color = tokens.cardBorder.copy(alpha = 0.6f),
+                        shape = chromeShape(RoundedCornerShape(10.dp)),
+                        color = if (tokens.style == AppStyle.CLASSIC) tokens.cardBorder.copy(alpha = 0.6f) else chromeTrackColor(),
                         modifier = Modifier
                             .height(28.dp)
                             .padding(end = 4.dp)
@@ -237,9 +255,11 @@ fun DateNavigatorBar(
             exit = fadeOut()
         ) {
             Surface(
-                color = tokens.scoreColors.balanced.copy(alpha = 0.10f),
-                border = BorderStroke(1.dp, tokens.scoreColors.balanced.copy(alpha = 0.25f)),
-                shape = RoundedCornerShape(8.dp),
+                // Sticker's page is bright blue, so its banner needs a solid fill.
+                color = if (tokens.style == AppStyle.STICKER) tokens.scoreColors.balancedContainer
+                else tokens.scoreColors.balanced.copy(alpha = 0.10f),
+                border = chromeBorder(BorderStroke(1.dp, tokens.scoreColors.balanced.copy(alpha = 0.25f))),
+                shape = chromeShape(RoundedCornerShape(8.dp)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -352,11 +372,27 @@ fun WeekStrip(
     }
     val days = remember(startOfWeek) { (0L..6L).map { startOfWeek.plusDays(it) } }
 
+    val style = tokens.style
+    val stripRadius = when (style) {
+        AppStyle.CLASSIC -> 14.dp
+        AppStyle.VOLT -> 8.dp
+        // Room for the round chips.
+        AppStyle.GRAPHITE -> 28.dp
+        else -> tokens.cardRadius ?: 14.dp
+    }
+    val chipShape = when (style) {
+        AppStyle.GRAPHITE -> RoundedCornerShape(50)
+        AppStyle.VOLT -> RoundedCornerShape(6.dp)
+        else -> RoundedCornerShape(10.dp)
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .chromeHardShadow(stripRadius)
+            .clip(RoundedCornerShape(stripRadius))
             .background(tokens.cardBackground)
+            .stickerOutline(RoundedCornerShape(stripRadius))
             .padding(horizontal = 4.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -369,12 +405,17 @@ fun WeekStrip(
             val dayNumber = date.dayOfMonth.toString()
 
             val chipBg = when {
+                isSelected && style == AppStyle.STICKER -> StickerSelectedOrange
+                isSelected && style == AppStyle.VOLT -> MaterialTheme.colorScheme.primary
+                isToday && style != AppStyle.CLASSIC -> chromeTrackColor()
                 isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                 isToday -> tokens.cardBorder.copy(alpha = 0.45f)
                 else -> Color.Transparent
             }
             val textColor = when {
                 isFuture -> tokens.textMuted.copy(alpha = 0.35f)
+                isSelected && style == AppStyle.STICKER -> tokens.textPrimary
+                isSelected && style == AppStyle.VOLT -> MaterialTheme.colorScheme.onPrimary
                 isSelected -> MaterialTheme.colorScheme.primary
                 isToday -> tokens.textPrimary
                 else -> tokens.textSecondary
@@ -391,9 +432,13 @@ fun WeekStrip(
                     }
                 },
                 enabled = !isFuture,
-                shape = RoundedCornerShape(10.dp),
+                shape = chipShape,
                 color = animatedChipBg,
-                border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)) else null,
+                border = when {
+                    style == AppStyle.STICKER -> BorderStroke(if (isSelected) 2.dp else 1.5.dp, tokens.cardBorder.copy(alpha = if (isFuture) 0.3f else 1f))
+                    style == AppStyle.CLASSIC && isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    else -> null
+                },
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 2.dp)

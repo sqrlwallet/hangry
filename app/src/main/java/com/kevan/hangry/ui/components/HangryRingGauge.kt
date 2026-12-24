@@ -1,5 +1,6 @@
 package com.kevan.hangry.ui.components
 
+import com.kevan.hangry.data.prefs.AppStyle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -23,7 +24,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.graphics.Brush
 import com.kevan.hangry.ui.theme.HangryMotion
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 
 /**
  * A circular progress gauge: track + progress arc swept over 270 degrees, with a centered
@@ -35,7 +35,7 @@ fun HangryRingGauge(
     progress: Float,
     color: Color,
     modifier: Modifier = Modifier,
-    trackColor: Color = LocalHangryTokens.current.cardBorder,
+    trackColor: Color = chromeTrackColor(),
     strokeWidth: Dp = 10.dp,
     showAmbientGlow: Boolean = true,
     /** When set, replaces the slot's individual text with one coherent screen-reader label. */
@@ -43,7 +43,8 @@ fun HangryRingGauge(
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
+    val isClassic = tokens.style == AppStyle.CLASSIC
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
@@ -64,7 +65,9 @@ fun HangryRingGauge(
     }
     Box(modifier = modifier.then(semantics), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = strokeWidth.toPx()
+            // Graphite draws thin rings; Volt squares the ends off.
+            val strokePx = strokeWidth.toPx() * if (tokens.style == AppStyle.GRAPHITE) 0.5f else 1f
+            val cap = if (tokens.style == AppStyle.VOLT) StrokeCap.Butt else StrokeCap.Round
             val startAngle = 135f
             val sweepAngle = 270f
             val diameter = size.minDimension - strokePx
@@ -73,7 +76,7 @@ fun HangryRingGauge(
             val arcSize = Size(diameter, diameter)
 
             // Ambient radial glow behind the gauge
-            if (showAmbientGlow && animatedProgress > 0f) {
+            if (isClassic && showAmbientGlow && animatedProgress > 0f) {
                 val glowRadius = diameter * 0.65f
                 val centerAlpha = if (isDark) 0.22f else 0.12f
                 val outerAlpha = if (isDark) 0.06f else 0.03f
@@ -94,13 +97,13 @@ fun HangryRingGauge(
 
             // Background track
             drawArc(
-                color = trackColor.copy(alpha = if (isDark) 0.40f else 0.60f),
+                color = if (isClassic) trackColor.copy(alpha = if (isDark) 0.40f else 0.60f) else trackColor,
                 startAngle = startAngle,
                 sweepAngle = sweepAngle,
                 useCenter = false,
                 topLeft = topLeft,
                 size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                style = Stroke(width = strokePx, cap = cap)
             )
 
             // Progress arc
@@ -112,7 +115,7 @@ fun HangryRingGauge(
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    style = Stroke(width = strokePx, cap = cap)
                 )
             }
         }

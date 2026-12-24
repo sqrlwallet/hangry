@@ -14,12 +14,14 @@
         android:orientation="horizontal">
 
         <ImageView
+            android:id="@+id/iv_cycle_cycle"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:src="@drawable/ic_widget_cycle"
             android:contentDescription="@null" />
 
         <TextView
+            android:id="@+id/tv_cycle_cycle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"

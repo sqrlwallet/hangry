@@ -15,11 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.kevan.hangry.HangryApplication
-import com.kevan.hangry.domain.calculation.WaterIntake
 import com.kevan.hangry.ui.nutrition.WaterFormat
 import com.kevan.hangry.ui.nutrition.waterText
-import kotlinx.coroutines.flow.flowOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,12 +32,12 @@ import com.kevan.hangry.domain.calculation.ActiveActivityCalculator
 import com.kevan.hangry.domain.model.WorkoutText
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
+import kotlin.math.roundToInt
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.kevan.hangry.R
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Full Day Inspection Sheet.
@@ -58,18 +55,12 @@ fun DayDetailSheet(
     foodLogs: List<FoodLogEntity> = emptyList(),
     onDismiss: () -> Unit,
     onNavigateToDashboard: (LocalDate) -> Unit,
-    onNavigateToNutrition: ((LocalDate) -> Unit)? = null,
-    /** Water logged in Hangry that day; null reads it from the local water log. */
-    loggedWaterMl: Int? = null
+    onNavigateToNutrition: ((LocalDate) -> Unit)? = null
 ) {
     val tokens = LocalHangryTokens.current
     val appContext = LocalContext.current.applicationContext
-    val observedWaterMl by remember(date, loggedWaterMl) {
-        if (loggedWaterMl != null) flowOf(loggedWaterMl)
-        else (appContext as? HangryApplication)?.container?.waterLogRepository?.observeLoggedMl(date) ?: flowOf(0)
-    }.collectAsStateWithLifecycle(initialValue = loggedWaterMl ?: 0)
-    // Other apps' drinks (from Health Connect) plus what was logged here.
-    val waterMl = WaterIntake.totalMl(summary?.hydrationLiters, observedWaterMl).takeIf { it > 0 }
+    // Water other apps shared through Health Connect.
+    val waterMl = summary?.hydrationLiters?.let { (it * 1000).roundToInt() }?.takeIf { it > 0 }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

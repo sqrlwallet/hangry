@@ -1,5 +1,6 @@
 package com.kevan.hangry.ui.recovery
 
+import com.kevan.hangry.ui.components.chromeTrackColor
 import com.kevan.hangry.domain.model.RecoveryState
 import com.kevan.hangry.ui.coach.DashMood
 import com.kevan.hangry.ui.coach.DashNote
@@ -299,7 +300,7 @@ private fun RecoveryComponentRow(
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp)),
                 color = valueColor,
-                trackColor = tokens.cardBorder.copy(alpha = 0.5f)
+                trackColor = chromeTrackColor().copy(alpha = 0.5f)
             )
         }
     }

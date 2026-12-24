@@ -17,11 +17,8 @@ import com.kevan.hangry.data.local.entity.DailyHealthSummaryEntity
 import com.kevan.hangry.data.nudges.BedtimeReminder
 import com.kevan.hangry.di.AppContainer
 import com.kevan.hangry.domain.calculation.HangryStrainCalculator
-import com.kevan.hangry.domain.calculation.WaterIntake
 import com.kevan.hangry.domain.model.RecoveryState
 import com.kevan.hangry.ui.navigation.Screen
-import com.kevan.hangry.ui.nutrition.WaterFormat
-import com.kevan.hangry.ui.nutrition.waterText
 import kotlinx.coroutines.flow.firstOrNull
 import java.time.LocalDate
 import java.time.LocalTime
@@ -29,16 +26,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Water (2 × 2): today's drinks against the target, with buttons that log a glass or a bottle.
  * Strain (2 × 2): today's strain so far against the range today's recovery suggests.
  * Bedtime (2 × 2): tonight's suggested bedtime and how last night went.
  * Data is only loaded for widgets that are actually on the home screen.
  */
 internal object DayWidgets {
 
-    private const val RC_WATER_OPEN = 330
-    private const val RC_WATER_GLASS = 331
-    private const val RC_WATER_BOTTLE = 332
     private const val RC_STRAIN = 333
     private const val RC_BEDTIME = 334
 
@@ -50,7 +43,6 @@ internal object DayWidgets {
         summary: DailyHealthSummaryEntity?, recoveryState: String?, hide: Boolean
     ) {
         fun ids(provider: Class<*>) = manager.getAppWidgetIds(ComponentName(context, provider))
-        ids(WaterWidgetProvider::class.java).takeIf { it.isNotEmpty() }?.let { updateWater(context, manager, it, container, today, summary, hide) }
         ids(StrainWidgetProvider::class.java).takeIf { it.isNotEmpty() }?.let { updateStrain(context, manager, it, container, today, summary, recoveryState, hide) }
         ids(BedtimeWidgetProvider::class.java).takeIf { it.isNotEmpty() }?.let { updateBedtime(context, manager, it, summary) }
     }
@@ -67,54 +59,6 @@ internal object DayWidgets {
         val (h, m) = DayWidgetText.hoursMinutes(minutes)
         return if (h > 0) context.getString(R.string.dashboard_widget_hours_minutes, h, m) else context.getString(R.string.dashboard_widget_minutes_short, m)
     }
-
-    // region Water
-
-    private suspend fun updateWater(
-        context: Context, manager: AppWidgetManager, ids: IntArray, container: AppContainer,
-        today: LocalDate, summary: DailyHealthSummaryEntity?, hide: Boolean
-    ) {
-        // The same sum as the Nutrition tab: other apps' drinks from the sync plus what's logged in Hangry.
-        val intake = WaterIntake.totalMl(summary?.hydrationLiters, container.waterLogRepository.loggedMl(today))
-        val target = WaterIntake.targetMl(container.userProfileRepository.getProfileSync()?.currentWeightKg?.takeIf { it > 0 })
-        val res = context.resources
-        val targetText = res.waterText(WaterFormat.amount(target))
-        val percent = DayWidgetText.percent(intake.toDouble(), target.toDouble())
-        val subtitle = when {
-            hide -> WidgetText.HIDDEN_SUBTITLE
-            intake == 0 -> context.getString(R.string.dashboard_widget_water_aim, targetText)
-            intake >= target -> context.getString(R.string.dashboard_widget_water_reached, targetText)
-            else -> context.getString(R.string.dashboard_widget_water_of_target, targetText)
-        }
-        for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_water)
-            views.setTextViewText(R.id.tv_water_value, if (hide) WidgetText.HIDDEN_VALUE else res.waterText(WaterFormat.amount(intake)))
-            views.setTextViewText(R.id.tv_water_subtitle, subtitle)
-            val chip = if (hide || percent == null || intake == 0) "" else context.getString(R.string.dashboard_widget_percent, percent)
-            views.setTextViewText(R.id.tv_water_percent, chip)
-            views.setViewVisibility(R.id.tv_water_percent, if (chip.isEmpty()) View.GONE else View.VISIBLE)
-            views.setProgressBar(R.id.pb_water, 100, if (hide) 0 else DayWidgetText.progress(intake.toDouble(), target.toDouble()), false)
-            bindWaterButton(context, views, R.id.btn_water_glass, WaterIntake.GLASS_ML, RC_WATER_GLASS)
-            bindWaterButton(context, views, R.id.btn_water_bottle, WaterIntake.BOTTLE_ML, RC_WATER_BOTTLE)
-            views.setOnClickPendingIntent(R.id.widget_water_root, open(context, Screen.Nutrition.route, RC_WATER_OPEN))
-            manager.updateAppWidget(id, views)
-        }
-    }
-
-    private fun bindWaterButton(context: Context, views: RemoteViews, buttonId: Int, ml: Int, requestCode: Int) {
-        val amount = context.resources.waterText(WaterFormat.amount(ml))
-        views.setTextViewText(buttonId, context.getString(R.string.nutrition_water_widget_add, amount))
-        views.setContentDescription(buttonId, context.getString(R.string.dashboard_widget_water_log, amount))
-        views.setOnClickPendingIntent(
-            buttonId,
-            PendingIntent.getBroadcast(
-                context, requestCode, NutritionWidgetReceiver.logWaterIntent(context, ml),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        )
-    }
-
-    // endregion
 
     // region Strain
 
@@ -153,10 +97,17 @@ internal object DayWidgets {
                 R.plurals.dashboard_widget_strain_workouts, workouts, workouts, duration(context, summary?.exerciseDurationMinutes ?: 0)
             )
         }
-        val bar = if (hide) null else drawStrainBar(strain, target?.targetLow, target?.targetHigh)
+        val fill = WidgetStyle.color(context, R.color.widget_azure, COLOR_STRAIN)
+        val bar = if (hide) null else drawStrainBar(
+            strain, target?.targetLow, target?.targetHigh,
+            track = WidgetStyle.color(context, R.color.widget_track, WidgetColors.TRACK),
+            fill = fill,
+            // The recommended range is the fill colour at a third of its strength.
+            range = (fill and 0x00FFFFFF) or (COLOR_STRAIN_TARGET and 0xFF000000.toInt())
+        )
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_strain)
+            val views = WidgetStyle.views(context, R.layout.widget_strain)
             views.setTextViewText(R.id.tv_strain_value, when {
                 strain == null -> "—"
                 hide -> WidgetText.HIDDEN_VALUE
@@ -183,7 +134,7 @@ internal object DayWidgets {
     private fun one(value: Double) = String.format(Locale.US, "%.1f", value)
 
     /** The 0-21 scale as a bar: the recommended range shaded, today's strain filled in. */
-    private fun drawStrainBar(strain: Double?, low: Double?, high: Double?): Bitmap {
+    private fun drawStrainBar(strain: Double?, low: Double?, high: Double?, track: Int, fill: Int, range: Int): Bitmap {
         val width = 480
         val height = 36
         val max = HangryStrainCalculator.MAX_STRAIN.toFloat()
@@ -191,15 +142,15 @@ internal object DayWidgets {
         val canvas = Canvas(bitmap)
         val radius = height / 2f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, paint.apply { color = WidgetColors.TRACK })
+        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, paint.apply { color = track })
         if (low != null && high != null && high > low) {
             val left = width * (low.toFloat() / max)
             val right = width * (high.toFloat() / max)
-            canvas.drawRoundRect(RectF(left, 0f, right, height.toFloat()), radius, radius, paint.apply { color = COLOR_STRAIN_TARGET })
+            canvas.drawRoundRect(RectF(left, 0f, right, height.toFloat()), radius, radius, paint.apply { color = range })
         }
         if (strain != null && strain > 0) {
             val right = (width * (strain.toFloat() / max)).coerceAtLeast(height.toFloat())
-            canvas.drawRoundRect(RectF(0f, 0f, right, height.toFloat()), radius, radius, paint.apply { color = COLOR_STRAIN })
+            canvas.drawRoundRect(RectF(0f, 0f, right, height.toFloat()), radius, radius, paint.apply { color = fill })
         }
         return bitmap
     }
@@ -234,7 +185,7 @@ internal object DayWidgets {
         }
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_bedtime)
+            val views = WidgetStyle.views(context, R.layout.widget_bedtime)
             views.setTextViewText(R.id.tv_bedtime_time, bedtime?.format(timeFormat) ?: "—")
             views.setTextViewText(R.id.tv_bedtime_subtitle, subtitle)
             views.setTextViewText(R.id.tv_bedtime_goal, chip)

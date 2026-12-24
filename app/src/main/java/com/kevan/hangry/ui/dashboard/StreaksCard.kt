@@ -1,5 +1,8 @@
 package com.kevan.hangry.ui.dashboard
 
+import com.kevan.hangry.ui.components.chromeBorder
+import com.kevan.hangry.ui.components.chromeShape
+import com.kevan.hangry.data.prefs.AppStyle
 import com.kevan.hangry.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,7 +39,6 @@ import com.kevan.hangry.domain.calculation.StreakType
 import com.kevan.hangry.ui.components.HangryCard
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 
 /** Consecutive days of the habits the user has data for, side by side in one row. */
 @Composable
@@ -82,7 +84,7 @@ fun StreaksCard(streaks: List<Streak>, modifier: Modifier = Modifier) {
 @Composable
 private fun StreakItem(streak: Streak, modifier: Modifier = Modifier) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val (icon, color) = streak.type.look()
     val status = when {
         streak.doneToday -> stringResource(R.string.dashboard_streak_done_today)
@@ -98,7 +100,12 @@ private fun StreakItem(streak: Streak, modifier: Modifier = Modifier) {
         label = "streak_scale_${streak.type}"
     )
 
-    val bgModifier: Modifier = if (streak.doneToday) {
+    val isClassic = tokens.style == AppStyle.CLASSIC
+    val badgeShape = chromeShape(CircleShape)
+
+    val bgModifier: Modifier = if (streak.doneToday && !isClassic) {
+        Modifier.background(color)
+    } else if (streak.doneToday) {
         Modifier.background(
             Brush.verticalGradient(
                 listOf(
@@ -111,7 +118,10 @@ private fun StreakItem(streak: Streak, modifier: Modifier = Modifier) {
         Modifier.background(color.copy(alpha = if (isDark) 0.14f else 0.08f))
     }
 
-    val borderModifier: Modifier = if (streak.doneToday) {
+    val borderModifier: Modifier = if (!isClassic) {
+        val border = chromeBorder(null)
+        if (border != null) Modifier.border(border, badgeShape) else Modifier
+    } else if (streak.doneToday) {
         Modifier.border(
             1.dp,
             Brush.verticalGradient(
@@ -141,7 +151,7 @@ private fun StreakItem(streak: Streak, modifier: Modifier = Modifier) {
                     scaleX = iconScale
                     scaleY = iconScale
                 }
-                .clip(CircleShape)
+                .clip(badgeShape)
                 .then(bgModifier)
                 .then(borderModifier),
             contentAlignment = Alignment.Center
@@ -149,7 +159,8 @@ private fun StreakItem(streak: Streak, modifier: Modifier = Modifier) {
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (streak.doneToday) Color.White else color,
+                // Card colour on the solid fill, so it reads on both pale and deep accents.
+                tint = if (!streak.doneToday) color else if (isClassic) Color.White else MaterialTheme.colorScheme.surface,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -201,6 +212,6 @@ private fun StreakType.look(): Pair<ImageVector, Color> {
         StreakType.MEALS -> Icons.Default.Restaurant to tokens.chartColors.activeCalories
         StreakType.SLEEP -> Icons.Default.Bedtime to tokens.chartColors.sleep
         StreakType.SUPPLEMENTS -> Icons.Default.Medication to tokens.chartColors.hrv
-        StreakType.FASTING -> Icons.Default.Timer to com.kevan.hangry.ui.fasting.FastingColor
+        StreakType.FASTING -> Icons.Default.Timer to com.kevan.hangry.ui.fasting.fastingAccent()
     }
 }

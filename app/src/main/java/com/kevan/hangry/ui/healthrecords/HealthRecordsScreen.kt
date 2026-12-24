@@ -1,5 +1,6 @@
 package com.kevan.hangry.ui.healthrecords
 
+import com.kevan.hangry.ui.components.chromeTrackColor
 import com.kevan.hangry.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -450,7 +451,7 @@ internal fun GoalSummary(type: MarkerType, records: HealthRecordsSnapshot) {
             progress = { fraction.toFloat() },
             modifier = Modifier.fillMaxWidth().height(6.dp),
             color = tokens.scoreColors.primed,
-            trackColor = tokens.cardBorder,
+            trackColor = chromeTrackColor(),
             drawStopIndicator = {}
         )
     }

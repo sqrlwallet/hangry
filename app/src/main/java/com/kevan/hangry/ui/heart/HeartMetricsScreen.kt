@@ -41,7 +41,6 @@ import com.kevan.hangry.ui.components.PastDayNote
 import com.kevan.hangry.ui.dashboard.DashboardViewModel
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.max
@@ -122,7 +121,7 @@ fun HeartMetricsScreen(
     val hasRhrBaseline = rhrValues.size >= 3
     val rhrMean = if (hasRhrBaseline) rhrValues.average() else (currentRhr ?: 60.0)
 
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     // Oldest to newest, the last 14 days.
     val rhrSparkline = remember(days) { days.mapNotNull { it.restingHr }.takeLast(14) }
     val hrvSparkline = remember(days) { days.mapNotNull { it.hrv }.takeLast(14) }

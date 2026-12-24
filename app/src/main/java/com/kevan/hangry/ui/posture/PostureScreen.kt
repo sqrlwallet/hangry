@@ -43,7 +43,6 @@ import com.kevan.hangry.ui.components.HangryRingGauge
 import com.kevan.hangry.ui.components.UndoDeleteEffect
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,7 +79,7 @@ fun PostureScreen(
     onNavigateToAiCoach: (() -> Unit)? = null
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val haptic = rememberHangryHaptics()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -438,7 +437,7 @@ private fun PostureScanRow(
 ) {
     val tokens = LocalHangryTokens.current
     val haptic = rememberHangryHaptics()
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val score = scan.score
     val scoreColor = when {
         score >= 80 -> tokens.scoreColors.primed

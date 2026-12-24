@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import com.kevan.hangry.ui.theme.SurfaceDark
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -492,7 +491,7 @@ private fun weightLabel(weight: Double): String = "${(weight * 100).roundToInt()
 @Composable
 private fun SleepScorePart(label: String, value: Int?, weight: String) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     if (value == null) return
     val animProgress by animateFloatAsState(
         targetValue = value / 100f,

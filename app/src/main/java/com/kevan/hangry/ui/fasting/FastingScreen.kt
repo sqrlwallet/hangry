@@ -1,5 +1,10 @@
 package com.kevan.hangry.ui.fasting
 
+import com.kevan.hangry.ui.components.chromeTrackColor
+import com.kevan.hangry.ui.components.chromeBorder
+import com.kevan.hangry.ui.components.chromeShape
+import androidx.compose.ui.graphics.SolidColor
+import com.kevan.hangry.data.prefs.AppStyle
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -52,7 +57,6 @@ import com.kevan.hangry.ui.components.HangryInfoSection
 import com.kevan.hangry.ui.components.HangryInfoTip
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -65,6 +69,13 @@ import com.kevan.hangry.ui.components.rememberHangryHaptics
 
 /** The fasting ring and accents; reads on both light and dark backgrounds. */
 internal val FastingColor = Color(0xFF9C7CE0)
+
+/** [FastingColor] in Classic, the style's own purple elsewhere. */
+@Composable
+internal fun fastingAccent(): Color {
+    val tokens = LocalHangryTokens.current
+    return if (tokens.style == AppStyle.CLASSIC) FastingColor else tokens.macroColors.fiber
+}
 
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
 private val DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
@@ -212,7 +223,7 @@ private fun IntroCard(
             Text(stringResource(R.string.nutrition_fasting_intro_caution), style = MaterialTheme.typography.labelSmall, color = tokens.textMuted)
         }
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onTurnOn, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+        Button(onClick = onTurnOn, shape = chromeShape(ButtonDefaults.shape), border = chromeBorder(null), modifier = Modifier.fillMaxWidth().height(48.dp)) {
             Text(stringResource(R.string.nutrition_fasting_turn_on))
         }
     }
@@ -243,7 +254,8 @@ private fun PlanChips(snapshot: FastingSnapshot, onPickPlan: (FastingPlan, Int?)
             FilterChip(
                 selected = snapshot.plan == plan,
                 onClick = { onPickPlan(plan, null) },
-                label = { Text(plan.label) }
+                label = { Text(plan.label) },
+                shape = chromeShape(FilterChipDefaults.shape)
             )
         }
     }
@@ -274,7 +286,7 @@ private fun TimerCard(
     onEditStart: (LocalTime) -> Unit
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val haptic = rememberHangryHaptics()
     val now = rememberNow()
     val active = snapshot.active
@@ -291,13 +303,16 @@ private fun TimerCard(
     HangryCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
-                val track = tokens.cardBorder
+                val track = chromeTrackColor()
+                val accent = fastingAccent()
+                val isClassic = tokens.style == AppStyle.CLASSIC
                 Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 12.dp.toPx()
+                    val stroke = if (tokens.style == AppStyle.GRAPHITE) 6.dp.toPx() else 12.dp.toPx()
+                    val cap = if (tokens.style == AppStyle.VOLT) StrokeCap.Butt else StrokeCap.Round
                     val arc = Size(size.width - stroke, size.height - stroke)
                     val topLeft = Offset(stroke / 2, stroke / 2)
                     // Ambient radial glow behind gauge
-                    if (animProgress > 0f) {
+                    if (isClassic && animProgress > 0f) {
                         val glowRadius = size.minDimension / 2f
                         drawCircle(
                             brush = Brush.radialGradient(
@@ -311,22 +326,26 @@ private fun TimerCard(
                             radius = glowRadius
                         )
                     }
-                    drawArc(track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+                    drawArc(track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = cap))
                     if (animProgress > 0f) {
                         drawArc(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(
-                                    FastingColor.copy(alpha = 0.85f),
-                                    FastingColor,
-                                    Color(0xFFB39DDB)
+                            brush = if (isClassic) {
+                                Brush.sweepGradient(
+                                    colors = listOf(
+                                        FastingColor.copy(alpha = 0.85f),
+                                        FastingColor,
+                                        Color(0xFFB39DDB)
+                                    )
                                 )
-                            ),
+                            } else {
+                                SolidColor(accent)
+                            },
                             startAngle = -90f,
                             sweepAngle = 360f * animProgress,
                             useCenter = false,
                             topLeft = topLeft,
                             size = arc,
-                            style = Stroke(stroke, cap = StrokeCap.Round)
+                            style = Stroke(stroke, cap = cap)
                         )
                     }
                 }
@@ -376,6 +395,8 @@ private fun TimerCard(
                 StageRow(FastingStage.at(active.elapsed(now)))
                 Spacer(Modifier.height(12.dp))
                 Button(
+                    shape = chromeShape(ButtonDefaults.shape),
+                    border = chromeBorder(null),
                     onClick = {
                         haptic.tick()
                         if (active.reachedGoal(now)) onEnd() else confirmEnd = true
@@ -388,6 +409,8 @@ private fun TimerCard(
                 }) { Text(stringResource(R.string.nutrition_fasting_edit_start)) }
             } else {
                 Button(
+                    shape = chromeShape(ButtonDefaults.shape),
+                    border = chromeBorder(null),
                     onClick = {
                         haptic.tick()
                         onStart()
@@ -437,13 +460,16 @@ private enum class TimePick { STARTED_EARLIER, EDIT_START }
 @Composable
 private fun StageRow(stage: FastingStage) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
+    val accent = fastingAccent()
+    val shape = chromeShape(RoundedCornerShape(12.dp))
+    val border = chromeBorder(BorderStroke(1.dp, accent.copy(alpha = if (isDark) 0.35f else 0.22f)))
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(FastingColor.copy(alpha = if (isDark) 0.14f else 0.08f))
-            .border(BorderStroke(1.dp, FastingColor.copy(alpha = if (isDark) 0.35f else 0.22f)), RoundedCornerShape(12.dp))
+            .clip(shape)
+            .background(accent.copy(alpha = if (isDark) 0.14f else 0.08f))
+            .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -500,12 +526,15 @@ private fun StatsCard(snapshot: FastingSnapshot) {
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
+    val accent = fastingAccent()
+    val shape = chromeShape(RoundedCornerShape(HangryTokens.CornerRadii.small))
+    val border = chromeBorder(BorderStroke(1.dp, accent.copy(alpha = if (isDark) 0.30f else 0.18f)))
     Column(
         modifier
-            .clip(RoundedCornerShape(HangryTokens.CornerRadii.small))
-            .background(FastingColor.copy(alpha = if (isDark) 0.12f else 0.08f))
-            .border(BorderStroke(1.dp, FastingColor.copy(alpha = if (isDark) 0.30f else 0.18f)), RoundedCornerShape(HangryTokens.CornerRadii.small))
+            .clip(shape)
+            .background(accent.copy(alpha = if (isDark) 0.12f else 0.08f))
+            .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .padding(10.dp)
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)

@@ -54,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevan.hangry.R
+import com.kevan.hangry.data.prefs.AppStyle
+import com.kevan.hangry.data.prefs.ThemePrefs
 import com.kevan.hangry.ui.components.HangryCard
 import com.kevan.hangry.ui.components.rememberHangryHaptics
 import com.kevan.hangry.ui.dashboard.DashboardUiState
@@ -144,10 +146,11 @@ fun ShareScreen(
 private fun ShareCardItem(card: ShareCard, isSharing: Boolean, onShare: () -> Unit) {
     val context = LocalContext.current
     val tokens = LocalHangryTokens.current
+    val style = ThemePrefs.appStyle(context)
     // Drawn off the main thread at half size; only cards scrolled into view are drawn.
-    val preview by produceState<ImageBitmap?>(null, card) {
+    val preview by produceState<ImageBitmap?>(null, card, style) {
         value = withContext(Dispatchers.Default) {
-            runCatching { ShareCardRenderer(context).render(card, PREVIEW_SCALE).asImageBitmap() }.getOrNull()
+            runCatching { ShareCardRenderer(context, style).render(card, PREVIEW_SCALE).asImageBitmap() }.getOrNull()
         }
     }
     HangryCard(modifier = Modifier.fillMaxWidth(), contentPadding = HangryTokens.Spacing.s) {
@@ -155,8 +158,8 @@ private fun ShareCardItem(card: ShareCard, isSharing: Boolean, onShare: () -> Un
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(ShareCardRenderer.WIDTH / ShareCardRenderer.HEIGHT.toFloat())
-                .clip(RoundedCornerShape(HangryTokens.CornerRadii.medium))
-                .background(SurfaceVariantDark),
+                .clip(RoundedCornerShape(tokens.cardRadius ?: HangryTokens.CornerRadii.medium))
+                .background(if (style == AppStyle.CLASSIC) SurfaceVariantDark else MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             preview?.let {

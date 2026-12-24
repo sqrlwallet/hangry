@@ -77,7 +77,6 @@ abstract class HangryDatabase : RoomDatabase() {
     abstract fun bodyFatScanDao(): BodyFatScanDao
     abstract fun hrvFeelingDao(): HrvFeelingDao
     abstract fun healthRecordsDao(): HealthRecordsDao
-    abstract fun waterLogDao(): WaterLogDao
     abstract fun supplementDao(): SupplementDao
     abstract fun fastDao(): FastDao
     abstract fun longevityCheckInDao(): LongevityCheckInDao

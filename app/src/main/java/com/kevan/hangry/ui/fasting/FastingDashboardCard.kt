@@ -1,5 +1,10 @@
 package com.kevan.hangry.ui.fasting
 
+import com.kevan.hangry.ui.components.chromeTrackColor
+import com.kevan.hangry.ui.components.chromeBorder
+import com.kevan.hangry.ui.components.chromeShape
+import androidx.compose.material3.ButtonDefaults
+import com.kevan.hangry.data.prefs.AppStyle
 import com.kevan.hangry.ui.components.ProgressFill
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -31,7 +36,6 @@ import com.kevan.hangry.domain.model.FastingStage
 import com.kevan.hangry.ui.components.HangryCard
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import java.time.Duration
 import com.kevan.hangry.ui.components.rememberHangryHaptics
 
@@ -46,8 +50,10 @@ fun FastingDashboardCard(
 ) {
     if (!snapshot.enabled) return
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val haptic = rememberHangryHaptics()
+    val isClassic = tokens.style == AppStyle.CLASSIC
+    val accent = fastingAccent()
     val now = rememberNow(periodMs = 30_000)
     val active = snapshot.active
 
@@ -60,19 +66,19 @@ fun FastingDashboardCard(
 
     HangryCard(modifier = modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Timer, contentDescription = null, tint = FastingColor, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.Timer, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(HangryTokens.Spacing.xs))
             Text(stringResource(R.string.nutrition_fasting_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary, modifier = Modifier.weight(1f))
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (snapshot.streak > 0) FastingColor.copy(alpha = if (isDark) 0.20f else 0.12f) else tokens.cardBackground,
-                border = BorderStroke(1.dp, if (snapshot.streak > 0) FastingColor.copy(alpha = if (isDark) 0.40f else 0.28f) else tokens.cardBorder)
+                shape = chromeShape(RoundedCornerShape(10.dp)),
+                color = if (snapshot.streak > 0) accent.copy(alpha = if (isDark) 0.20f else 0.12f) else if (isClassic) tokens.cardBackground else chromeTrackColor(),
+                border = chromeBorder(BorderStroke(1.dp, if (snapshot.streak > 0) accent.copy(alpha = if (isDark) 0.40f else 0.28f) else tokens.cardBorder))
             ) {
                 Text(
                     text = if (snapshot.streak > 0) fastingStreakText(snapshot.streak) else snapshot.plan.label,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (snapshot.streak > 0) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (snapshot.streak > 0) FastingColor else tokens.textMuted,
+                    color = if (snapshot.streak > 0) accent else tokens.textMuted,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                 )
             }
@@ -100,9 +106,9 @@ fun FastingDashboardCard(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(FastingColor.copy(alpha = if (isDark) 0.18f else 0.12f))
+                    .background(accent.copy(alpha = if (isDark) 0.18f else 0.12f))
             ) {
-                ProgressFill(progress = { animatedProgress }, colors = listOf(FastingColor.copy(alpha = 0.82f), FastingColor), cornerRadius = 3.dp)
+                ProgressFill(progress = { animatedProgress }, colors = if (isClassic) listOf(accent.copy(alpha = 0.82f), accent) else listOf(accent), cornerRadius = 3.dp)
             }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -110,6 +116,8 @@ fun FastingDashboardCard(
                 // Ending early is confirmed on the Fasting screen, which the whole card opens.
                 if (reached) {
                     Button(
+                        shape = chromeShape(ButtonDefaults.shape),
+                        border = chromeBorder(null),
                         onClick = {
                             haptic.confirm()
                             onEnd()
@@ -130,6 +138,8 @@ fun FastingDashboardCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Button(
+                    shape = chromeShape(ButtonDefaults.shape),
+                    border = chromeBorder(null),
                     onClick = {
                         haptic.tick()
                         onStart()

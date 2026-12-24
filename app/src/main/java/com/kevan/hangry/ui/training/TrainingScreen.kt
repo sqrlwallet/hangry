@@ -1,5 +1,9 @@
 package com.kevan.hangry.ui.training
 
+import com.kevan.hangry.ui.components.chromeTrackColor
+import com.kevan.hangry.ui.components.chromeBorder
+import com.kevan.hangry.ui.components.chromeShape
+import com.kevan.hangry.data.prefs.AppStyle
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -51,7 +55,6 @@ import com.kevan.hangry.ui.dashboard.DashboardViewModel
 import com.kevan.hangry.ui.navigation.LocalDockInset
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -274,8 +277,8 @@ fun TrainingScreen(
                         }
 
                         Surface(
-                            color = tokens.cardBorder,
-                            shape = RoundedCornerShape(8.dp)
+                            color = chromeTrackColor(),
+                            shape = chromeShape(RoundedCornerShape(8.dp))
                         ) {
                             Text(
                                 text = if (isTodayData) stringResource(R.string.metrics_training_zones_today) else stringResource(R.string.metrics_training_zones_7_day),
@@ -322,13 +325,15 @@ fun TrainingScreen(
                         val animZ4 by animateFloatAsState(targetValue = effectiveDistribution.zone4Pct, animationSpec = tween(600, easing = FastOutSlowInEasing), label = "z4")
                         val animZ5 by animateFloatAsState(targetValue = effectiveDistribution.zone5Pct, animationSpec = tween(600, easing = FastOutSlowInEasing), label = "z5")
 
+                        val barShape = chromeShape(RoundedCornerShape(8.dp))
+                        val barBorder = chromeBorder(BorderStroke(1.dp, tokens.cardBorder.copy(alpha = 0.6f)))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(16.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(tokens.cardBorder)
-                                .border(BorderStroke(1.dp, tokens.cardBorder.copy(alpha = 0.6f)), RoundedCornerShape(8.dp))
+                                .clip(barShape)
+                                .background(chromeTrackColor())
+                                .then(if (barBorder != null) Modifier.border(barBorder, barShape) else Modifier)
                         ) {
                             if (animZ1 > 0.005f) {
                                 Box(
@@ -484,7 +489,7 @@ private fun ZoneDetailRow(
                 .height(3.dp)
                 .clip(RoundedCornerShape(1.5.dp)),
             color = color,
-            trackColor = tokens.cardBorder.copy(alpha = 0.5f)
+            trackColor = if (tokens.style == AppStyle.CLASSIC) tokens.cardBorder.copy(alpha = 0.5f) else chromeTrackColor()
         )
     }
 }
@@ -496,7 +501,7 @@ private fun WorkoutItemCard(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val details = WorkoutText.details(workout)
     val loadColor = tokens.chartColors.trainingLoad
 
@@ -506,9 +511,9 @@ private fun WorkoutItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = chromeShape(RoundedCornerShape(12.dp)),
                 color = loadColor.copy(alpha = if (isDark) 0.16f else 0.10f),
-                border = BorderStroke(1.dp, loadColor.copy(alpha = if (isDark) 0.35f else 0.22f)),
+                border = chromeBorder(BorderStroke(1.dp, loadColor.copy(alpha = if (isDark) 0.35f else 0.22f))),
                 modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -537,9 +542,9 @@ private fun WorkoutItemCard(
             // Everything burned during the workout, not just what was above resting.
             ActiveActivityCalculator.workoutCalories(workout, bmr = null)?.let { kcal ->
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = chromeShape(RoundedCornerShape(8.dp)),
                     color = loadColor.copy(alpha = if (isDark) 0.14f else 0.08f),
-                    border = BorderStroke(1.dp, loadColor.copy(alpha = if (isDark) 0.28f else 0.18f))
+                    border = chromeBorder(BorderStroke(1.dp, loadColor.copy(alpha = if (isDark) 0.28f else 0.18f)))
                 ) {
                     Text(
                         text = stringResource(R.string.metrics_components_kcal_value, kcal.toInt()),

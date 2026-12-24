@@ -21,7 +21,6 @@ import com.kevan.hangry.domain.model.StressLevel
 import com.kevan.hangry.domain.model.StressResult
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import kotlin.math.roundToInt
 
 @Composable
@@ -30,7 +29,7 @@ fun StressCard(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
 
     val level = stressResult.level
     val score = stressResult.score
@@ -70,8 +69,8 @@ fun StressCard(
 
                 Surface(
                     color = containerColor,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, badgeColor.copy(alpha = if (isDark) 0.35f else 0.20f))
+                    shape = chromeShape(RoundedCornerShape(10.dp)),
+                    border = chromeBorder(BorderStroke(1.dp, badgeColor.copy(alpha = if (isDark) 0.35f else 0.20f)))
                 ) {
                     Text(
                         text = badgeLabel,

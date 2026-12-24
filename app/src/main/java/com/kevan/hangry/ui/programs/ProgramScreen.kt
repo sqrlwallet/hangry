@@ -1,5 +1,6 @@
 package com.kevan.hangry.ui.programs
 
+import com.kevan.hangry.ui.components.chromeTrackColor
 import com.kevan.hangry.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -253,7 +254,7 @@ private fun MiniProgress(label: String, value: Int, goal: Int, modifier: Modifie
         LinearProgressIndicator(
             progress = { value.toFloat() / goal },
             color = tokens.brandAccent,
-            trackColor = tokens.cardBorder,
+            trackColor = chromeTrackColor(),
             strokeCap = StrokeCap.Round,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(5.dp)
         )

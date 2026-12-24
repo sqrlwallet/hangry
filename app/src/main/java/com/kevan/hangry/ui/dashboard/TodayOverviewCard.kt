@@ -14,11 +14,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kevan.hangry.R
+import com.kevan.hangry.data.prefs.AppStyle
 import com.kevan.hangry.domain.calculation.HangryStrainCalculator
 import com.kevan.hangry.domain.model.RecoveryState
 import com.kevan.hangry.ui.coach.DashExpression
@@ -66,150 +66,180 @@ fun TodayOverviewCard(
     }
     var showGoalDialog by remember { mutableStateOf(false) }
 
-    HangryCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = HangryTokens.CornerRadii.large,
-        contentPadding = HangryTokens.Spacing.m
-    ) {
-        // Recovery, sleep and strain
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClickLabel = stringResource(R.string.dashboard_open_recovery_details)) {
-                        haptic.tick()
-                        onOpenRecovery()
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                HangryRingGauge(
-                    progress = if (isPending) 0f else (score ?: 0) / 100f,
-                    color = scoreColor,
-                    modifier = Modifier.size(96.dp),
-                    strokeWidth = 9.dp,
-                    contentDescription = if (isPending) null else score?.let {
-                        stringResource(R.string.metrics_components_a11y_recovery_score, it.toString())
-                    }
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AnimatedMetricText(
-                            value = if (isPending) null else score,
-                            placeholder = "--",
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = scoreColor
-                        )
-                        Text(
-                            text = stringResource(R.string.recovery_score_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = tokens.textMuted
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                if (isPending) {
-                    Text(stringResource(R.string.dashboard_pending_caps), style = MaterialTheme.typography.labelSmall, color = tokens.scoreColors.buildingBaseline)
-                } else {
-                    HangryStatusBadge(state = state)
-                }
-            }
+    val sleepMin = uiState.dailySummary?.sleepDurationMinutes?.takeIf { it > 0 }
+    val sleepScore = uiState.sleepAnalysis?.sleepScore ?: uiState.dailySummary?.sleepScore
+    val sleepValue = when {
+        isPending -> stringResource(R.string.dashboard_pending)
+        sleepScore != null && sleepMin != null -> stringResource(R.string.dashboard_score_out_of_100, sleepScore)
+        sleepMin != null -> stringResource(R.string.dashboard_hours_minutes, sleepMin / 60, sleepMin % 60)
+        else -> "—"
+    }
+    val scoredSleep = sleepScore?.takeIf { !isPending && sleepMin != null }
+    val sleep = HeroStat(
+        label = stringResource(R.string.dashboard_sleep_score),
+        value = sleepValue,
+        detail = when {
+            isPending -> stringResource(R.string.dashboard_log_last_nights_sleep)
+            sleepMin != null -> uiState.sleepAnalysis?.sleepPerformancePercentage
+                ?.let { stringResource(R.string.dashboard_sleep_asleep_with_need, sleepMin / 60, sleepMin % 60, it) }
+                ?: stringResource(R.string.dashboard_sleep_asleep, sleepMin / 60, sleepMin % 60)
+            else -> null
+        },
+        fraction = (scoredSleep ?: 0) / 100f,
+        shortValue = if (isPending) "--" else scoredSleep?.toString() ?: sleepValue,
+        color = tokens.chartColors.sleep,
+        onClick = onOpenSleep
+    )
 
-            Spacer(modifier = Modifier.width(HangryTokens.Spacing.m))
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val sleepMin = uiState.dailySummary?.sleepDurationMinutes?.takeIf { it > 0 }
-                val sleepScore = uiState.sleepAnalysis?.sleepScore ?: uiState.dailySummary?.sleepScore
-                OverviewStat(
-                    label = stringResource(R.string.dashboard_sleep_score),
-                    value = when {
-                        isPending -> stringResource(R.string.dashboard_pending)
-                        sleepScore != null && sleepMin != null -> stringResource(R.string.dashboard_score_out_of_100, sleepScore)
-                        sleepMin != null -> stringResource(R.string.dashboard_hours_minutes, sleepMin / 60, sleepMin % 60)
-                        else -> "—"
-                    },
-                    detail = when {
-                        isPending -> stringResource(R.string.dashboard_log_last_nights_sleep)
-                        sleepMin != null -> uiState.sleepAnalysis?.sleepPerformancePercentage
-                            ?.let { stringResource(R.string.dashboard_sleep_asleep_with_need, sleepMin / 60, sleepMin % 60, it) }
-                            ?: stringResource(R.string.dashboard_sleep_asleep, sleepMin / 60, sleepMin % 60)
-                        else -> null
-                    },
-                    color = tokens.chartColors.sleep,
-                    onClick = onOpenSleep
+    val dayStrain = uiState.dailySummary?.dayStrain?.coerceIn(0.0, HangryStrainCalculator.MAX_STRAIN)
+    val target = uiState.strainRecommendation
+    val isToday = uiState.selectedDate == java.time.LocalDate.now()
+    // Yesterday's finished number leads; today keeps building until midnight.
+    val leadStrain = if (isToday) {
+        uiState.previousDayStrain?.coerceIn(0.0, HangryStrainCalculator.MAX_STRAIN)
+    } else {
+        dayStrain
+    }
+    val strainValue = leadStrain?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
+    val strain = HeroStat(
+        label = stringResource(if (isToday) R.string.dashboard_yesterdays_strain else R.string.dashboard_strain),
+        value = strainValue,
+        detail = if (isToday) {
+            target?.let {
+                stringResource(
+                    R.string.dashboard_strain_today_so_far_with_target,
+                    String.format(Locale.US, "%.1f", dayStrain ?: 0.0),
+                    String.format(Locale.US, "%.1f", it.targetLow),
+                    String.format(Locale.US, "%.1f", it.targetHigh)
                 )
-                val strain = uiState.dailySummary?.dayStrain?.coerceIn(0.0, HangryStrainCalculator.MAX_STRAIN)
-                val target = uiState.strainRecommendation
-                val isToday = uiState.selectedDate == java.time.LocalDate.now()
-                if (isToday) {
-                    // Yesterday's finished number leads; today keeps building until midnight.
-                    val yesterday = uiState.previousDayStrain?.coerceIn(0.0, HangryStrainCalculator.MAX_STRAIN)
-                    OverviewStat(
-                        label = stringResource(R.string.dashboard_yesterdays_strain),
-                        value = yesterday?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                        detail = target?.let {
-                            stringResource(
-                                R.string.dashboard_strain_today_so_far_with_target,
-                                String.format(Locale.US, "%.1f", strain ?: 0.0),
-                                String.format(Locale.US, "%.1f", it.targetLow),
-                                String.format(Locale.US, "%.1f", it.targetHigh)
+            } ?: stringResource(R.string.dashboard_strain_today_so_far, String.format(Locale.US, "%.1f", dayStrain ?: 0.0))
+        } else if (dayStrain != null) {
+            stringResource(R.string.dashboard_strain_final_for_day)
+        } else {
+            null
+        },
+        fraction = ((leadStrain ?: 0.0) / HangryStrainCalculator.MAX_STRAIN).toFloat(),
+        shortValue = strainValue,
+        color = tokens.chartColors.trainingLoad,
+        onClick = onOpenWorkouts
+    )
+
+    val activity = listOf(
+        HeroActivity(
+            label = stringResource(R.string.dashboard_active_kcal),
+            value = uiState.todayActiveCalories.roundToInt(),
+            goal = uiState.dailyActiveCaloriesGoal,
+            color = tokens.chartColors.activeCalories
+        ),
+        HeroActivity(
+            label = stringResource(R.string.dashboard_steps),
+            value = (uiState.dailySummary?.steps ?: 0L).toInt(),
+            goal = uiState.dailyStepGoal.toInt(),
+            color = tokens.chartColors.steps
+        ),
+        HeroActivity(
+            label = stringResource(R.string.dashboard_active_min),
+            value = uiState.todayActiveMinutes,
+            goal = uiState.dailyActivityMinutesGoal,
+            color = tokens.chartColors.hrv
+        )
+    )
+
+    if (tokens.style != AppStyle.CLASSIC) {
+        TodayHeroStyled(
+            style = tokens.style,
+            data = TodayHeroData(
+                isPending = isPending,
+                state = state,
+                score = score,
+                scoreColor = scoreColor,
+                sleep = sleep,
+                strain = strain,
+                activity = activity,
+                onOpenRecovery = onOpenRecovery,
+                onEditGoals = { showGoalDialog = true }
+            ),
+            modifier = modifier
+        )
+    } else {
+        HangryCard(
+            modifier = modifier.fillMaxWidth(),
+            cornerRadius = HangryTokens.CornerRadii.large,
+            contentPadding = HangryTokens.Spacing.m
+        ) {
+            // Recovery, sleep and strain
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(onClickLabel = stringResource(R.string.dashboard_open_recovery_details)) {
+                            haptic.tick()
+                            onOpenRecovery()
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    HangryRingGauge(
+                        progress = if (isPending) 0f else (score ?: 0) / 100f,
+                        color = scoreColor,
+                        modifier = Modifier.size(96.dp),
+                        strokeWidth = 9.dp,
+                        contentDescription = if (isPending) null else score?.let {
+                            stringResource(R.string.metrics_components_a11y_recovery_score, it.toString())
+                        }
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            AnimatedMetricText(
+                                value = if (isPending) null else score,
+                                placeholder = "--",
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = scoreColor
                             )
-                        } ?: stringResource(R.string.dashboard_strain_today_so_far, String.format(Locale.US, "%.1f", strain ?: 0.0)),
-                        color = tokens.chartColors.trainingLoad,
-                        onClick = onOpenWorkouts
-                    )
-                } else {
-                    OverviewStat(
-                        label = stringResource(R.string.dashboard_strain),
-                        value = strain?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                        detail = if (strain != null) stringResource(R.string.dashboard_strain_final_for_day) else null,
-                        color = tokens.chartColors.trainingLoad,
-                        onClick = onOpenWorkouts
-                    )
+                            Text(
+                                text = stringResource(R.string.recovery_score_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tokens.textMuted
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (isPending) {
+                        Text(stringResource(R.string.dashboard_pending_caps), style = MaterialTheme.typography.labelSmall, color = tokens.scoreColors.buildingBaseline)
+                    } else {
+                        HangryStatusBadge(state = state)
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(HangryTokens.Spacing.m))
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OverviewStat(sleep)
+                    OverviewStat(strain)
                 }
             }
-        }
 
-        HorizontalDivider(modifier = Modifier.padding(top = HangryTokens.Spacing.s + 4.dp, bottom = 4.dp), color = tokens.cardBorder)
+            HorizontalDivider(modifier = Modifier.padding(top = HangryTokens.Spacing.s + 4.dp, bottom = 4.dp), color = tokens.cardBorder)
 
-        // Activity
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.dashboard_activity),
-                style = MaterialTheme.typography.labelMedium,
-                color = tokens.textMuted,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(
-                onClick = {
-                    haptic.tick()
-                    showGoalDialog = true
-                },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.dashboard_edit_activity_goals), tint = tokens.textMuted, modifier = Modifier.size(16.dp))
+            // Activity
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.dashboard_activity),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tokens.textMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = {
+                        haptic.tick()
+                        showGoalDialog = true
+                    },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.dashboard_edit_activity_goals), tint = tokens.textMuted, modifier = Modifier.size(16.dp))
+                }
             }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ActivityMini(
-                label = stringResource(R.string.dashboard_active_kcal),
-                value = uiState.todayActiveCalories.roundToInt(),
-                goal = uiState.dailyActiveCaloriesGoal,
-                color = tokens.chartColors.activeCalories,
-                modifier = Modifier.weight(1f)
-            )
-            ActivityMini(
-                label = stringResource(R.string.dashboard_steps),
-                value = (uiState.dailySummary?.steps ?: 0L).toInt(),
-                goal = uiState.dailyStepGoal.toInt(),
-                color = tokens.chartColors.steps,
-                modifier = Modifier.weight(1f)
-            )
-            ActivityMini(
-                label = stringResource(R.string.dashboard_active_min),
-                value = uiState.todayActiveMinutes,
-                goal = uiState.dailyActivityMinutesGoal,
-                color = tokens.chartColors.hrv,
-                modifier = Modifier.weight(1f)
-            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                activity.forEach { ActivityMini(it, modifier = Modifier.weight(1f)) }
+            }
         }
     }
 
@@ -228,48 +258,47 @@ fun TodayOverviewCard(
 }
 
 @Composable
-private fun OverviewStat(label: String, value: String, detail: String?, color: Color, onClick: () -> Unit) {
+private fun OverviewStat(stat: HeroStat) {
     val tokens = LocalHangryTokens.current
     val haptic = rememberHangryHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClickLabel = stringResource(R.string.dashboard_open_label, label)) {
+            .clickable(onClickLabel = stringResource(R.string.dashboard_open_label, stat.label)) {
                 haptic.tick()
-                onClick()
+                stat.onClick()
             }
             .padding(vertical = 2.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tokens.textMuted)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = color)
-        detail?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary) }
+        Text(stat.label, style = MaterialTheme.typography.labelMedium, color = tokens.textMuted)
+        Text(stat.value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = stat.color)
+        stat.detail?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary) }
     }
 }
 
 @Composable
-private fun ActivityMini(label: String, value: Int, goal: Int, color: Color, modifier: Modifier = Modifier) {
+private fun ActivityMini(item: HeroActivity, modifier: Modifier = Modifier) {
     val tokens = LocalHangryTokens.current
-    val progress = (value.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        HangryRingGauge(progress = progress, color = color, modifier = Modifier.size(44.dp), strokeWidth = 5.dp) {
+        HangryRingGauge(progress = item.progress, color = item.color, modifier = Modifier.size(44.dp), strokeWidth = 5.dp) {
             AnimatedMetricText(
-                value = (progress * 100).roundToInt(),
+                value = item.percent,
                 format = { "$it%" },
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = color
+                color = item.color
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = String.format(Locale.US, "%,d", value),
+            text = String.format(Locale.US, "%,d", item.value),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = tokens.textPrimary
         )
         Text(
-            text = stringResource(R.string.dashboard_activity_label_goal, label, String.format(Locale.US, "%,d", goal)),
+            text = stringResource(R.string.dashboard_activity_label_goal, item.label, String.format(Locale.US, "%,d", item.goal)),
             style = MaterialTheme.typography.labelSmall,
             color = tokens.textMuted,
             maxLines = 1

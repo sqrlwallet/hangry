@@ -1,5 +1,9 @@
 package com.kevan.hangry.ui.nutrition
 
+import com.kevan.hangry.ui.components.chromeBorder
+import com.kevan.hangry.ui.components.chromeTrackColor
+import androidx.compose.foundation.border
+import com.kevan.hangry.data.prefs.AppStyle
 import com.kevan.hangry.ui.components.ProgressFill
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -26,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.kevan.hangry.ui.theme.SurfaceDark
 import com.kevan.hangry.R
 import com.kevan.hangry.domain.model.FiberGuide
 import com.kevan.hangry.ui.components.HangryCard
@@ -49,10 +52,7 @@ fun MacroProgressBar(
     fatGoalG: Double?,
     fiberG: Double,
     fiberGoalG: Double,
-    modifier: Modifier = Modifier,
-    /** The day's water; null hides the row. */
-    water: WaterProgress? = null,
-    onAddWater: (Int) -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
     val tokens = LocalHangryTokens.current
 
@@ -106,17 +106,26 @@ fun MacroProgressBar(
                 }
             }
 
-            val isDark = tokens.cardBackground == SurfaceDark
+            val isDark = tokens.isDark
             Spacer(modifier = Modifier.height(6.dp))
 
+            val barHeight = if (tokens.style == AppStyle.STICKER) 12.dp else 8.dp
+            val barRadius = barHeight / 2
+            val barTrack = if (tokens.style == AppStyle.CLASSIC) {
+                tokens.cardBorder.copy(alpha = if (isDark) 0.5f else 0.7f)
+            } else {
+                chromeTrackColor()
+            }
+            val barBorder = if (tokens.style == AppStyle.STICKER) chromeBorder(null) else null
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isDark) tokens.cardBorder.copy(alpha = 0.5f) else tokens.cardBorder.copy(alpha = 0.7f))
+                    .height(barHeight)
+                    .clip(RoundedCornerShape(barRadius))
+                    .background(barTrack)
+                    .then(if (barBorder != null) Modifier.border(barBorder, RoundedCornerShape(barRadius)) else Modifier)
             ) {
-                ProgressFill(progress = { animCalorieProgress }, colors = listOf(tokens.chartColors.activeCalories, tokens.brandAccent), cornerRadius = 4.dp)
+                ProgressFill(progress = { animCalorieProgress }, colors = listOf(tokens.chartColors.activeCalories, tokens.brandAccent), cornerRadius = barRadius)
             }
 
             Spacer(modifier = Modifier.height(HangryTokens.Spacing.s + 4.dp))
@@ -148,11 +157,6 @@ fun MacroProgressBar(
                     modifier = Modifier.weight(1f)
                 )
                 FiberStat(currentG = fiberG, goalG = fiberGoalG, modifier = Modifier.weight(1f))
-            }
-
-            if (water != null) {
-                Spacer(modifier = Modifier.height(HangryTokens.Spacing.s))
-                WaterRow(water = water, onAdd = onAddWater)
             }
         }
     }
@@ -250,7 +254,7 @@ private fun MacroStat(
                 )
             }
         }
-        val isDark = tokens.cardBackground == SurfaceDark
+        val isDark = tokens.isDark
         Spacer(modifier = Modifier.height(4.dp))
         Box(
             modifier = Modifier

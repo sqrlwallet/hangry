@@ -47,7 +47,6 @@ import com.kevan.hangry.ui.components.*
 import com.kevan.hangry.ui.nutrition.AllergenAlertDialog
 import com.kevan.hangry.ui.nutrition.NutritionViewModel
 import com.kevan.hangry.ui.nutrition.QuickMealLogSheet
-import com.kevan.hangry.ui.theme.CtaGradient
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
 import com.kevan.hangry.util.rememberPhotoCaptureLauncher
@@ -205,7 +204,7 @@ fun DashboardScreen(
                     .height(48.dp)
                     .background(
                         brush = Brush.horizontalGradient(
-                            CtaGradient
+                            LocalHangryTokens.current.cta
                         ),
                         shape = RoundedCornerShape(26.dp)
                     )
@@ -221,7 +220,7 @@ fun DashboardScreen(
                         Icon(
                             imageVector = Icons.Default.CameraAlt,
                             contentDescription = stringResource(R.string.dashboard_log_meal),
-                            tint = Color.White,
+                            tint = LocalHangryTokens.current.onCta,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -232,7 +231,7 @@ fun DashboardScreen(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.2.sp
                         ),
-                        color = Color.White
+                        color = LocalHangryTokens.current.onCta
                     )
                 }
             }

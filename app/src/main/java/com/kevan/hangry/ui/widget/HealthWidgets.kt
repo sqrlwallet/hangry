@@ -103,7 +103,7 @@ internal object HealthWidgets {
             else -> context.getString(R.string.dashboard_widget_heart_vs_baseline)
         }
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_heart)
+            val views = WidgetStyle.views(context, R.layout.widget_heart)
             bindHeartRow(context, views, R.id.tv_heart_rhr, R.id.tv_heart_rhr_delta, rhr, context.getString(R.string.dashboard_widget_unit_bpm), higherIsBetter = false, hide)
             bindHeartRow(context, views, R.id.tv_heart_hrv, R.id.tv_heart_hrv_delta, hrv, context.getString(R.string.dashboard_widget_unit_ms), higherIsBetter = true, hide)
             views.setTextViewText(R.id.tv_heart_subtitle, subtitle)
@@ -136,7 +136,7 @@ internal object HealthWidgets {
 
     private fun updateMarkers(context: Context, manager: AppWidgetManager, ids: IntArray, records: HealthRecordsSnapshot, hide: Boolean) {
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_markers)
+            val views = WidgetStyle.views(context, R.layout.widget_markers)
             bindMarker(context, views, R.id.tv_markers_bp, R.id.tv_markers_bp_status, MarkerType.BLOOD_PRESSURE, records, hide)
             bindMarker(context, views, R.id.tv_markers_glucose, R.id.tv_markers_glucose_status, MarkerType.BLOOD_GLUCOSE, records, hide)
             views.setOnClickPendingIntent(R.id.widget_markers_root, open(context, Screen.HealthRecords.route, RC_MARKERS))
@@ -192,7 +192,7 @@ internal object HealthWidgets {
         }
         val shown = rows.take(GOAL_ROWS.size)
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_goals)
+            val views = WidgetStyle.views(context, R.layout.widget_goals)
             GOAL_ROWS.forEachIndexed { i, (textIds, barId) ->
                 val (rowId, labelId, detailId) = textIds
                 val row = shown.getOrNull(i)
@@ -257,7 +257,7 @@ internal object HealthWidgets {
         val cutoff = Instant.now().minus(Duration.ofDays(30))
         val month = weights.filter { it.timestamp.isAfter(cutoff) }.sortedBy { it.timestamp }
         val change = if (month.size >= 2) month.last().weightKg - month.first().weightKg else null
-        val chart = if (!hide && month.size >= 2) drawSparkline(month.map { it.weightKg }) else null
+        val chart = if (!hide && month.size >= 2) drawSparkline(month.map { it.weightKg }, WidgetStyle.color(context, R.color.widget_blue, 0xFF6AA8FF.toInt())) else null
         val subtitle = when {
             hide -> WidgetText.HIDDEN_SUBTITLE
             latest == null -> context.getString(R.string.dashboard_widget_no_weigh_ins_yet)
@@ -265,7 +265,7 @@ internal object HealthWidgets {
             else -> context.getString(R.string.dashboard_widget_last_30_days)
         }
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_weight)
+            val views = WidgetStyle.views(context, R.layout.widget_weight)
             views.setTextViewText(R.id.tv_weight_value, when {
                 latest == null -> "—"
                 hide -> WidgetText.HIDDEN_VALUE
@@ -287,7 +287,7 @@ internal object HealthWidgets {
     }
 
     /** A small line chart with a soft fill, drawn to a bitmap since widgets can't draw charts. */
-    private fun drawSparkline(values: List<Double>): Bitmap {
+    private fun drawSparkline(values: List<Double>, accent: Int): Bitmap {
         val width = 480
         val height = 120
         val pad = 8f
@@ -310,9 +310,8 @@ internal object HealthWidgets {
             lineTo(points.first().first, height.toFloat())
             close()
         }
-        val accent = 0xFF6AA8FF.toInt()
         canvas.drawPath(fill, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, 0f, 0f, height.toFloat(), 0x556AA8FF, 0x006AA8FF, Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, 0f, 0f, height.toFloat(), (accent and 0x00FFFFFF) or 0x55000000, accent and 0x00FFFFFF, Shader.TileMode.CLAMP)
         })
         canvas.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = accent
@@ -345,7 +344,7 @@ internal object HealthWidgets {
             }
         }
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_posture)
+            val views = WidgetStyle.views(context, R.layout.widget_posture)
             views.setTextViewText(R.id.tv_posture_score, when {
                 latest == null -> "—"
                 hide -> WidgetText.HIDDEN_VALUE
@@ -376,7 +375,7 @@ internal object HealthWidgets {
             )
         }
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_cycle)
+            val views = WidgetStyle.views(context, R.layout.widget_cycle)
             views.setTextViewText(R.id.tv_cycle_day, text.headline)
             views.setTextViewText(R.id.tv_cycle_subtitle, text.subtitle)
             views.setTextViewText(R.id.tv_cycle_badge, text.badge)

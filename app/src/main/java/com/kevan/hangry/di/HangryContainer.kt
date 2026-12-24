@@ -61,7 +61,6 @@ interface AppContainer {
     val weightRepository: WeightRepository
     val heightRepository: HeightRepository
     val dispatchers: com.kevan.hangry.util.AppDispatchers
-    val waterLogRepository: com.kevan.hangry.data.repository.WaterLogRepository
 
     // AI features (opt-in): OpenRouter-backed calorie & posture analysis + AI Coach
     val secureKeyStore: SecureKeyStore
@@ -264,10 +263,6 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val dispatchers: com.kevan.hangry.util.AppDispatchers by lazy {
         com.kevan.hangry.util.DefaultAppDispatchers()
-    }
-
-    override val waterLogRepository: com.kevan.hangry.data.repository.WaterLogRepository by lazy {
-        com.kevan.hangry.data.repository.WaterLogRepository(context, database.waterLogDao(), healthConnectDataSource)
     }
 
     override val secureKeyStore: SecureKeyStore by lazy {

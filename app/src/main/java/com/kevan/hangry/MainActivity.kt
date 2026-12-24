@@ -34,7 +34,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Paint the in-app theme's canvas before the first frame: the XML theme follows the
         // system setting, so Dark picked in the app over a light system would open on cream.
-        val startsDark = when (com.kevan.hangry.data.prefs.ThemePrefs.themeMode(this)) {
+        val startStyle = com.kevan.hangry.data.prefs.ThemePrefs.appStyle(this)
+        val startsDark = startStyle.fixedDark ?: when (com.kevan.hangry.data.prefs.ThemePrefs.themeMode(this)) {
             com.kevan.hangry.data.prefs.ThemeMode.SYSTEM ->
                 (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                     android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeMode = com.kevan.hangry.data.prefs.ThemePrefs.themeMode(this)
+            val appStyle = com.kevan.hangry.data.prefs.ThemePrefs.appStyle(this)
             val isDark = when (themeMode) {
                 com.kevan.hangry.data.prefs.ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
                 com.kevan.hangry.data.prefs.ThemeMode.DARK -> true
@@ -84,7 +86,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val currentStartDestination = startDestination
-            HangryTheme(darkTheme = isDark) {
+            HangryTheme(darkTheme = isDark, style = appStyle) {
                 // The window and the root both paint the theme's background, so nothing light
                 // shows through while a tab fades out and the next fades in (or behind the
                 // keyboard, or before the first frame) when the app is dark.

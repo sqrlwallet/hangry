@@ -36,6 +36,7 @@ Release notes for every version are on the [Releases page](https://github.com/sq
 - **Sleep & Strain** - sleep score, debt and consistency, plus a 0–21 day strain and training load.
 - **Rest mode** - unwell, injured or worn out? Pause your streaks and keep your strain target gentle until you're ready. Hangry offers it when your overnight readings suggest you're fighting something.
 - **Daily Activity rings** for steps and active calories with editable goals.
+- **Five looks** - Classic, Sticker playground, Graphite, Health summary or Volt, picked in Settings > Appearance; widgets and share cards follow your choice.
 - **Customizable dashboard** - reorder, hide or add metric cards, plus home-screen widgets (activity, sleep, recovery, overview, heart, weight, goals, calories, nutrition, fasting, quick meal log, supplements and more).
 
 ### Nutrition

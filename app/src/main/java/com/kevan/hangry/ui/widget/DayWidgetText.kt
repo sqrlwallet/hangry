@@ -2,7 +2,7 @@ package com.kevan.hangry.ui.widget
 
 import kotlin.math.roundToInt
 
-/** Pure number logic behind the Activity, Water, Strain and Bedtime widgets, kept apart from RemoteViews so it's testable. */
+/** Pure number logic behind the Activity, Strain and Bedtime widgets, kept apart from RemoteViews so it's testable. */
 internal object DayWidgetText {
 
     /** Sleep debt below this isn't worth a chip on the Bedtime widget. */

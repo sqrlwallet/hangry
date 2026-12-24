@@ -111,7 +111,7 @@ object HangryWidgetUpdater {
         // 9. Fasting
         FastingWidget.update(context, appWidgetManager, container.fastingRepository)
 
-        // 10. Water, Strain and Bedtime
+        // 10. Strain and Bedtime
         DayWidgets.updateAll(context, appWidgetManager, container, today, summary, recovery?.state, WidgetPrefs.hideValues(context))
     }
 
@@ -139,7 +139,7 @@ object HangryWidgetUpdater {
         }
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_activity)
+            val views = WidgetStyle.views(context, R.layout.widget_activity)
 
             views.setTextViewText(R.id.tv_steps_value, stepsStr)
             views.setTextViewText(R.id.tv_steps_label, stepsLabel)
@@ -174,7 +174,7 @@ object HangryWidgetUpdater {
         if (ids.isEmpty()) return
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_quick_log)
+            val views = WidgetStyle.views(context, R.layout.widget_quick_log)
 
             val clickIntent = Intent(context, MainActivity::class.java).apply {
                 action = ACTION_QUICK_LOG_MEAL
@@ -224,7 +224,7 @@ object HangryWidgetUpdater {
         }
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_supplements)
+            val views = WidgetStyle.views(context, R.layout.widget_supplements)
             views.setTextViewText(R.id.tv_supplements_count, count)
             views.setTextViewText(R.id.tv_supplements_next, headline)
             views.setTextViewText(R.id.tv_supplements_subtitle, subtitle)
@@ -286,7 +286,7 @@ object HangryWidgetUpdater {
         }
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_sleep)
+            val views = WidgetStyle.views(context, R.layout.widget_sleep)
             views.setTextViewText(R.id.tv_sleep_duration, headline)
             views.setTextViewText(R.id.tv_sleep_subtitle, subtitle)
             views.setTextViewText(R.id.tv_sleep_score, scoreStr.orEmpty())
@@ -325,7 +325,7 @@ object HangryWidgetUpdater {
             ?.dashMood() ?: DashMood.THINKING
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_recovery)
+            val views = WidgetStyle.views(context, R.layout.widget_recovery)
             views.setTextViewText(R.id.tv_recovery_score, scoreStr)
             views.setTextViewText(R.id.tv_recovery_badge, badgeStr)
             views.setTextViewText(R.id.tv_recovery_subtitle, adviceStr)
@@ -383,7 +383,7 @@ object HangryWidgetUpdater {
         }
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_overview)
+            val views = WidgetStyle.views(context, R.layout.widget_overview)
 
             views.setTextViewText(R.id.tv_overview_recovery_score, recoveryScoreStr)
             views.setTextViewText(R.id.tv_overview_recovery_badge, recoveryBadgeStr)

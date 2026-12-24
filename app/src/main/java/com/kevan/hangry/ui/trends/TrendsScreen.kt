@@ -64,7 +64,6 @@ import com.kevan.hangry.ui.components.rememberBodyUnitFormatter
 import com.kevan.hangry.domain.calculation.WeightTrend
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -133,7 +132,7 @@ fun TrendsScreen(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val haptic = rememberHangryHaptics()
     val context = LocalContext.current
     val zone = remember { ZoneId.systemDefault() }

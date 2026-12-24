@@ -1,3 +1,20 @@
+## 🚀 What's New in Hangry v1.56.0 — Pick Your Style
+
+Hangry now comes in five looks. Choose one in Settings > Appearance, and the app, home screen widgets and share cards follow it.
+
+### 🎨 Four new styles
+- **Sticker playground**: bright colours, thick outlines, and Dash on top of your day.
+- **Graphite**: calm dark screens with thin rings for recovery, sleep and strain.
+- **Health summary**: tidy white rows and concentric activity rings.
+- **Volt**: black and neon lime with tall condensed numbers.
+- **Classic** is still there and stays the default. System, dark and light apply to Classic; the new styles each have their own fixed look.
+- **Widgets and share cards** match the style you pick. On Android 9–11, widget progress bars keep the Classic colours.
+- The doctor report PDF stays plain so it prints well.
+
+### 💧 Water logging removed
+- The water row in Nutrition, the Water widget and the water button on the Nutrition widget are gone, and Hangry no longer asks to write hydration to Health Connect.
+- Water that other apps sync to Health Connect still shows in day details and exports, and drinks you already logged stay stored on your phone.
+
 ## 🚀 What's New in Hangry v1.55.0 — Breathe Along & Truer Heart Numbers
 
 Breathing exercises are now guided videos, your resting heart rate matches your watch, and Body Age judges HRV fairly for your age.

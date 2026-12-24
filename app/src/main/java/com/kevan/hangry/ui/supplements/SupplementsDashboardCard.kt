@@ -30,7 +30,6 @@ import com.kevan.hangry.domain.model.SupplementsSnapshot
 import com.kevan.hangry.ui.components.HangryCard
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import java.time.LocalTime
 import com.kevan.hangry.ui.components.rememberHangryHaptics
 
@@ -46,7 +45,7 @@ fun SupplementsDashboardCard(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val haptic = rememberHangryHaptics()
 
     HangryCard(modifier = modifier.fillMaxWidth(), onClick = onOpen) {

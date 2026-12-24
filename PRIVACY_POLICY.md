@@ -18,7 +18,7 @@ Contact: **kevanshah540@gmail.com**
 ### Health and fitness data from Health Connect
 With your permission, Hangry reads data from Android Health Connect, such as steps, heart rate, heart rate variability, resting heart rate, sleep, exercise sessions, distance, calories, VO2 max, weight, height, body fat, blood pressure, blood glucose, oxygen saturation, respiratory rate, skin temperature, hydration, nutrition, menstruation and, on Android 16 and later, medical records (lab results, conditions, allergies, pregnancy, vital signs). It can also read your history and read in the background, so your daily scores stay up to date.
 
-Hangry writes the blood pressure, blood glucose, hydration and nutrition entries you log back to Health Connect so your other health apps can use them.
+Hangry writes the blood pressure, blood glucose and nutrition entries you log back to Health Connect so your other health apps can use them.
 
 You choose each permission category, and you can remove access at any time in Android Settings > Health Connect.
 

@@ -24,7 +24,6 @@ import com.kevan.hangry.ui.components.HangryCard
 import com.kevan.hangry.ui.components.skinTempText
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 
 /**
  * What the wearable measured while you slept - the calm, comparable readings recovery is built
@@ -33,7 +32,7 @@ import com.kevan.hangry.ui.theme.SurfaceDark
 @Composable
 fun OvernightVitalsCard(summary: DailyHealthSummaryEntity, onClick: (() -> Unit)? = null) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
     val items = listOfNotNull(
         summary.sleepingHeartRate?.let { stringResource(R.string.metrics_sleep_avg_sleeping_hr) to stringResource(R.string.metrics_sleep_bpm_value, it) },
         summary.restingHeartRate?.let { stringResource(R.string.metrics_sleep_lowest_hr) to stringResource(R.string.metrics_sleep_bpm_value, it) },

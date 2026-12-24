@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kevan.hangry.R
+import com.kevan.hangry.data.prefs.AppStyle
 
 /**
  * Central Hangry Branding Configuration.
@@ -105,7 +106,18 @@ data class HangryCustomTokens(
     /** Floating chrome (bottom nav, overlays) — slightly translucent surface. */
     val glassSurface: Color,
     /** Hairline highlight used on card edges; tuned so it reads on either canvas. */
-    val edgeHighlight: Color
+    val edgeHighlight: Color,
+    val style: AppStyle = AppStyle.CLASSIC,
+    val isDark: Boolean = false,
+    /** Overrides every card's corner radius; null keeps what each card asks for. */
+    val cardRadius: Dp? = null,
+    val cardBorderWidth: Dp = 1.dp,
+    /** Solid offset shadow under cards, the Sticker style's signature. Zero elsewhere. */
+    val hardShadow: Dp = 0.dp,
+    val cardElevation: Dp = 2.dp,
+    /** Fill and content colour of the main call to action (Log Meal). */
+    val cta: List<Color> = CtaGradient,
+    val onCta: Color = Color.White
 )
 
 val DarkScoreStateColors = ScoreStateColors(
@@ -197,7 +209,8 @@ val DarkHangryTokens = HangryCustomTokens(
     brandAccent = Pumpkin,
     brandAccentContainer = Color(0xFF3A2213),
     glassSurface = Color(0xF2252329),
-    edgeHighlight = Color.White.copy(alpha = 0.08f)
+    edgeHighlight = Color.White.copy(alpha = 0.08f),
+    isDark = true
 )
 
 val LocalHangryTokens = staticCompositionLocalOf { LightHangryTokens }

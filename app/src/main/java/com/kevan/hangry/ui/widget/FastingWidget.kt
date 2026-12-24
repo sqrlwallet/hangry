@@ -40,7 +40,7 @@ internal object FastingWidget {
     }
 
     private fun views(context: Context, s: FastingSnapshot): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_fasting)
+        val views = WidgetStyle.views(context, R.layout.widget_fasting)
         views.setOnClickPendingIntent(R.id.widget_fasting_root, open(context))
         val active = s.active
         when {

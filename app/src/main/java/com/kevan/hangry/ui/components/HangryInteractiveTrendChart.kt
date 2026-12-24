@@ -1,5 +1,6 @@
 package com.kevan.hangry.ui.components
 
+import com.kevan.hangry.data.prefs.AppStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -32,7 +33,6 @@ import androidx.compose.ui.geometry.Size
 import com.kevan.hangry.ui.theme.HangryMotion
 import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 import kotlin.math.sqrt
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -106,7 +106,7 @@ fun HangryInteractiveTrendChart(
             sqrt(variance)
         } else 0.0
     }
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
 
     // One summary for the drawn series, since the canvas itself carries no readable text.
     val a11yDescription = contentDescription ?: stringResource(
@@ -145,9 +145,9 @@ fun HangryInteractiveTrendChart(
                 val deltaFromAvg = activePoint.value - avgValue
                 Surface(
                     color = tokens.glassSurface,
-                    shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = if (isDark) 0.5f else 0.35f)),
-                    shadowElevation = 2.dp,
+                    shape = chromeShape(RoundedCornerShape(12.dp)),
+                    border = chromeBorder(androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = if (isDark) 0.5f else 0.35f))),
+                    shadowElevation = if (tokens.style == AppStyle.CLASSIC) 2.dp else 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -349,8 +349,8 @@ fun HangryInteractiveTrendChart(
                     areaPath.close()
                 }
 
-                // Draw luminous under-chart gradient
-                drawPath(
+                // Draw luminous under-chart gradient (Classic only)
+                if (tokens.style == AppStyle.CLASSIC) drawPath(
                     path = areaPath,
                     brush = Brush.verticalGradient(
                         colors = listOf(
@@ -404,7 +404,7 @@ fun HangryInteractiveTrendChart(
                     if (sPoint.value != null) {
                         val sy = yFor(sPoint.value)
                         // Glowing outer halo
-                        drawCircle(
+                        if (tokens.style == AppStyle.CLASSIC) drawCircle(
                             color = color.copy(alpha = if (isDark) 0.35f else 0.22f),
                             radius = 9.dp.toPx(),
                             center = Offset(sx, sy)

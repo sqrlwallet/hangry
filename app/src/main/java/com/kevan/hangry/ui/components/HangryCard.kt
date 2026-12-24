@@ -16,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import com.kevan.hangry.data.prefs.AppStyle
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -26,7 +29,6 @@ import com.kevan.hangry.ui.theme.HangryTokens
 import com.kevan.hangry.ui.theme.LocalHangryTokens
 
 import androidx.compose.ui.geometry.Offset
-import com.kevan.hangry.ui.theme.SurfaceDark
 
 /**
  * The app's card surface. Pass [onClick] to make the card interactive: it then presses in with a
@@ -43,7 +45,7 @@ fun HangryCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
 
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -68,13 +70,19 @@ fun HangryCard(
         Modifier
     }
 
-    Card(
-        modifier = modifier.then(pressModifier),
-        shape = RoundedCornerShape(cornerRadius),
-        colors = CardDefaults.cardColors(
-            containerColor = tokens.cardBackground
-        ),
-        border = BorderStroke(
+    val radius = tokens.cardRadius ?: cornerRadius
+    val shadowModifier = if (tokens.hardShadow > 0.dp) {
+        Modifier.drawBehind {
+            val offset = tokens.hardShadow.toPx()
+            drawRoundRect(tokens.cardBorder, topLeft = Offset(offset, offset), size = size, cornerRadius = CornerRadius(radius.toPx()))
+        }
+    } else {
+        Modifier
+    }
+    val border = when {
+        tokens.cardBorderWidth == 0.dp -> null
+        tokens.style != AppStyle.CLASSIC -> BorderStroke(tokens.cardBorderWidth, tokens.cardBorder)
+        else -> BorderStroke(
             width = 1.dp,
             brush = Brush.linearGradient(
                 colors = if (isDark) {
@@ -91,8 +99,17 @@ fun HangryCard(
                 start = Offset.Zero,
                 end = Offset.Infinite
             )
+        )
+    }
+
+    Card(
+        modifier = modifier.then(pressModifier).then(shadowModifier),
+        shape = RoundedCornerShape(radius),
+        colors = CardDefaults.cardColors(
+            containerColor = tokens.cardBackground
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = HangryTokens.Elevations.card)
+        border = border,
+        elevation = CardDefaults.cardElevation(defaultElevation = tokens.cardElevation)
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),

@@ -15,12 +15,14 @@
         android:orientation="horizontal">
 
         <ImageView
+            android:id="@+id/iv_activity_flame"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:src="@drawable/ic_widget_flame"
             android:contentDescription="@null" />
 
         <TextView
+            android:id="@+id/tv_activity_daily_activity"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
@@ -62,6 +64,7 @@
             android:orientation="vertical">
 
             <ImageView
+                android:id="@+id/iv_activity_steps"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_widget_steps"
@@ -96,6 +99,7 @@
             android:orientation="vertical">
 
             <ImageView
+                android:id="@+id/iv_activity_flame_2"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_widget_flame"
@@ -113,6 +117,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tv_activity_active_kcal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
@@ -129,6 +134,7 @@
             android:orientation="vertical">
 
             <ImageView
+                android:id="@+id/iv_activity_timer"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_widget_timer"
@@ -146,6 +152,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tv_activity_active_min"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"

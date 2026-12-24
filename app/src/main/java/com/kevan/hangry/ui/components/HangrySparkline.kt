@@ -1,5 +1,6 @@
 package com.kevan.hangry.ui.components
 
+import com.kevan.hangry.data.prefs.AppStyle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -24,7 +25,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kevan.hangry.ui.theme.HangryMotion
 import com.kevan.hangry.ui.theme.LocalHangryTokens
-import com.kevan.hangry.ui.theme.SurfaceDark
 
 /**
  * Lightweight, high-performance micro-sparkline for dashboard metric tiles and cards.
@@ -43,7 +43,7 @@ fun HangrySparkline(
     contentDescription: String? = null
 ) {
     val tokens = LocalHangryTokens.current
-    val isDark = tokens.cardBackground == SurfaceDark
+    val isDark = tokens.isDark
 
     val animatedProgress by animateFloatAsState(
         targetValue = 1f,
@@ -121,8 +121,8 @@ fun HangrySparkline(
         val fillTopAlpha = if (isDark) 0.28f else 0.16f
         val fillMidAlpha = if (isDark) 0.08f else 0.04f
 
-        // Draw gradient area fill
-        drawPath(
+        // Draw gradient area fill (Classic only; the other styles are flat)
+        if (tokens.style == AppStyle.CLASSIC) drawPath(
             path = areaPath,
             brush = Brush.verticalGradient(
                 colors = listOf(
@@ -150,7 +150,7 @@ fun HangrySparkline(
         if (showDot && !firstPoint) {
             val dotRadius = 3.dp.toPx()
             // Ambient outer glow for the dot
-            drawCircle(
+            if (tokens.style == AppStyle.CLASSIC) drawCircle(
                 color = color.copy(alpha = if (isDark) 0.35f else 0.20f),
                 radius = dotRadius * 2f,
                 center = lastPoint

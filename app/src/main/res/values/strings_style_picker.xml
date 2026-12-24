@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_picker_classic">Classic</string>
+    <string name="style_picker_sticker">Sticker playground</string>
+    <string name="style_picker_graphite">Graphite</string>
+    <string name="style_picker_health">Health summary</string>
+    <string name="style_picker_volt">Volt</string>
+    <string name="style_picker_summary">Style: %1$s</string>
+    <string name="style_picker_summary_classic">Style: %1$s · Theme: %2$s</string>
+</resources>

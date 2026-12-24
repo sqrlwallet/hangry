@@ -1,5 +1,6 @@
 package com.kevan.hangry.ui.dashboard
 
+import com.kevan.hangry.ui.components.chromeTrackColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +88,7 @@ fun CycleCard(records: HealthRecordsSnapshot, skinTemps: Map<LocalDate, Double>,
             progress = { (insight.cycleDay / cycleLength).toFloat().coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             color = tokens.scoreColors.rebuild,
-            trackColor = tokens.cardBorder
+            trackColor = chromeTrackColor()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(HangryTokens.Spacing.m)) {
             Text(

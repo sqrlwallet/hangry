@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_today_recovery_state">Recovery: %1$s</string>
+    <string name="style_today_state_primed">Primed</string>
+    <string name="style_today_state_balanced">Balanced</string>
+    <string name="style_today_state_rebuild">Rebuild</string>
+    <string name="style_today_state_calibrating">Calibrating</string>
+    <string name="style_today_value_of_goal">%1$s of %2$s</string>
+</resources>

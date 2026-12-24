@@ -15,9 +15,6 @@ import com.kevan.hangry.MainActivity
 import com.kevan.hangry.R
 import com.kevan.hangry.di.AppContainer
 import com.kevan.hangry.domain.calculation.NutritionTargets
-import com.kevan.hangry.domain.calculation.WaterIntake
-import com.kevan.hangry.ui.nutrition.WaterFormat
-import com.kevan.hangry.ui.nutrition.waterText
 import com.kevan.hangry.domain.model.CommonFoods
 import com.kevan.hangry.ui.navigation.Screen
 import kotlinx.coroutines.flow.first
@@ -35,7 +32,6 @@ internal object NutritionWidgets {
     private const val RC_NUTRITION_CAMERA = 303
     /** Quick-add buttons use RC_QUICK_ADD + slot, so each keeps its own extras. */
     private const val RC_QUICK_ADD = 310
-    private const val RC_WATER = 320
 
     private const val COLOR_CALORIES = 0xFFFF7E1D.toInt()
     private const val COLOR_OVER = 0xFFFF6B6B.toInt()
@@ -51,10 +47,15 @@ internal object NutritionWidgets {
         val consumed = entries.sumOf { it.calories }
         val target = NutritionTargets.dailyCalories(container.bodyMetricsRepository.current().input.energy?.estimate)
         val text = NutritionWidgetText.calories(consumed, entries.size, target, hide)
-        val ring = drawRing(text.fraction, text.over)
+        val ring = drawRing(
+            text.fraction, text.over,
+            track = WidgetStyle.color(context, R.color.widget_track, WidgetColors.TRACK),
+            fill = if (text.over) WidgetStyle.color(context, R.color.widget_red, COLOR_OVER)
+            else WidgetStyle.color(context, R.color.widget_orange, COLOR_CALORIES)
+        )
 
         for (id in caloriesIds) {
-            val views = RemoteViews(context.packageName, R.layout.widget_calories)
+            val views = WidgetStyle.views(context, R.layout.widget_calories)
             bindCalories(context, views, text, ring, R.id.iv_calories_ring, R.id.tv_calories_value, R.id.tv_calories_subtitle, R.id.tv_calories_percent)
             views.setOnClickPendingIntent(R.id.widget_calories_root, open(context, Screen.Nutrition.route, RC_CALORIES))
             manager.updateAppWidget(id, views)
@@ -64,7 +65,6 @@ internal object NutritionWidgets {
         val goals = NutritionTargets.macros(target)
         val saved = container.mealPlanRepository.getAll().first()
         val savedKeys = saved.map { it.nameKey }.toSet()
-        val waterLabel = context.getString(R.string.nutrition_water_widget_add, context.resources.waterText(WaterFormat.amount(WaterIntake.GLASS_ML)))
         // Most recent saved meals first; basics fill the rest until there are enough saved.
         val slots = saved.take(QUICK_ADD_SLOTS.size).map {
             NutritionWidgetText.quickAddLabel(it.name, it.calories, hide) to NutritionWidgetReceiver.logSavedIntent(context, it.id)
@@ -73,7 +73,7 @@ internal object NutritionWidgets {
         }
 
         for (id in nutritionIds) {
-            val views = RemoteViews(context.packageName, R.layout.widget_nutrition)
+            val views = WidgetStyle.views(context, R.layout.widget_nutrition)
             bindCalories(context, views, text, ring, R.id.iv_nutrition_ring, R.id.tv_nutrition_value, R.id.tv_nutrition_subtitle, R.id.tv_nutrition_percent)
             bindMacro(context, views, R.id.tv_nutrition_protein, R.id.pb_nutrition_protein, entries.sumOf { it.proteinG }, goals?.proteinG, hide)
             bindMacro(context, views, R.id.tv_nutrition_carbs, R.id.pb_nutrition_carbs, entries.sumOf { it.carbsG }, goals?.carbsG, hide)
@@ -89,13 +89,6 @@ internal object NutritionWidgets {
                     )
                 }
             }
-            // One tap logs a glass of water for today.
-            views.setTextViewText(R.id.btn_nutrition_water, waterLabel)
-            views.setContentDescription(R.id.btn_nutrition_water, context.getString(R.string.nutrition_water_add))
-            views.setOnClickPendingIntent(
-                R.id.btn_nutrition_water,
-                PendingIntent.getBroadcast(context, RC_WATER, NutritionWidgetReceiver.logWaterIntent(context, WaterIntake.GLASS_ML), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            )
             views.setOnClickPendingIntent(R.id.widget_nutrition_root, open(context, Screen.Nutrition.route, RC_NUTRITION))
             views.setOnClickPendingIntent(R.id.btn_nutrition_camera, quickLogMeal(context))
             manager.updateAppWidget(id, views)
@@ -140,7 +133,7 @@ internal object NutritionWidgets {
     }
 
     /** A progress ring drawn to a bitmap, since widgets can't draw arcs. Full and red when over target. */
-    private fun drawRing(fraction: Float?, over: Boolean): Bitmap {
+    private fun drawRing(fraction: Float?, over: Boolean, track: Int, fill: Int): Bitmap {
         val size = 220
         val stroke = 22f
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -151,10 +144,10 @@ internal object NutritionWidgets {
             strokeWidth = stroke
             strokeCap = Paint.Cap.ROUND
         }
-        canvas.drawArc(bounds, 0f, 360f, false, paint.apply { color = WidgetColors.TRACK })
+        canvas.drawArc(bounds, 0f, 360f, false, paint.apply { color = track })
         if (fraction != null && fraction > 0f) {
             val sweep = if (over) 360f else (360f * fraction).coerceAtLeast(4f)
-            canvas.drawArc(bounds, -90f, sweep, false, paint.apply { color = if (over) COLOR_OVER else COLOR_CALORIES })
+            canvas.drawArc(bounds, -90f, sweep, false, paint.apply { color = fill })
         }
         return bitmap
     }

@@ -49,9 +49,6 @@ class RealHealthConnectDataSource(
         const val PERMISSION_READ_HEALTH_DATA_HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY"
         const val PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
 
-        /** Water logged in Hangry, copied to Health Connect. Asked for in context the first time water is logged. */
-        val PERMISSION_WRITE_HYDRATION = HealthPermission.getWritePermission(HydrationRecord::class)
-
         // Health records (read-only): home vitals plus clinical records, where supported.
         val PERMISSION_READ_BLOOD_PRESSURE = HealthPermission.getReadPermission(BloodPressureRecord::class)
         val PERMISSION_READ_BLOOD_GLUCOSE = HealthPermission.getReadPermission(BloodGlucoseRecord::class)
@@ -91,9 +88,7 @@ class RealHealthConnectDataSource(
             HealthPermission.getReadPermission(BloodPressureRecord::class),
             // Write-only - used solely by the opt-in AI calorie tracker to log a food entry
             // the user explicitly saved.
-            HealthPermission.getWritePermission(NutritionRecord::class),
-            // Write-only - drinks the user logs in Hangry's Nutrition tab.
-            PERMISSION_WRITE_HYDRATION
+            HealthPermission.getWritePermission(NutritionRecord::class)
         )
 
         /**
@@ -684,56 +679,6 @@ class RealHealthConnectDataSource(
             WaterIntake.Drink(it.startTime, it.metadata.dataOrigin.packageName, it.volume.inMilliliters, it.metadata.clientRecordId)
         }
         return WaterIntake.externalDailyLiters(drinks, context.packageName, zone, start, end)
-    }
-
-    override fun hydrationWritePermissions(): Set<String> =
-        if (client == null) emptySet() else setOf(PERMISSION_WRITE_HYDRATION)
-
-    override suspend fun hasHydrationWritePermission(): Boolean =
-        PERMISSION_WRITE_HYDRATION in grantedPermissions()
-
-    override suspend fun writeHydrationRecord(entry: WaterLogEntity): Boolean {
-        val activeClient = client ?: return false
-        if (!hasHydrationWritePermission()) return false
-        return try {
-            val offset = ZoneId.systemDefault().rules.getOffset(entry.timestamp)
-            // Stable client id: a retry replaces rather than duplicates, delete can find it, and
-            // the next sync knows it's ours and doesn't count it a second time.
-            val metadata = androidx.health.connect.client.records.metadata.Metadata.manualEntry(
-                clientRecordId = WaterIntake.clientId(entry.id)
-            )
-            activeClient.insertRecords(
-                listOf(
-                    HydrationRecord(
-                        startTime = entry.timestamp.minusSeconds(60),
-                        startZoneOffset = offset,
-                        endTime = entry.timestamp,
-                        endZoneOffset = offset,
-                        metadata = metadata,
-                        volume = androidx.health.connect.client.units.Volume.milliliters(entry.volumeMl.toDouble())
-                    )
-                )
-            )
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("HangryHealthConnect", "Failed writing hydration record: ${e.message}")
-            false
-        }
-    }
-
-    override suspend fun deleteHydrationRecord(entry: WaterLogEntity): Boolean {
-        val activeClient = client ?: return false
-        return try {
-            activeClient.deleteRecords(HydrationRecord::class, recordIdsList = emptyList(), clientRecordIdsList = listOf(WaterIntake.clientId(entry.id)))
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("HangryHealthConnect", "Failed deleting hydration record: ${e.message}")
-            false
-        }
     }
 
     override suspend fun fetchBodyFat(start: Instant, end: Instant): Map<LocalDate, Double> {
